@@ -20,7 +20,7 @@ import pandas as pd
 from statsmodels.tsa.seasonal import STL
 from pathlib import Path
 
-# einheiltiche Größe für Darstellungen
+# einheitliche Größe für Darstellungen
 FIGSIZE = (10, 5)
 DPI = 300
 
@@ -45,9 +45,6 @@ MONTH_LABELS = [
     "Dez",
 ]
 
-# additive/multiplikativ (noch bestimmen)
-SEASONALITY_MODE = None
-
 
 def load_data(filepath):
     """Lädt aufbereitete monatliche Zeitreihe"""
@@ -65,15 +62,12 @@ def plot_time_series(data):
     """Erstellt einen Zeitreihenplot für den gesamten Zeitreihenzeitraum 2016-2025"""
 
     # Abbildung mit einheitlicher Größe
-    (
-        fig,
-        ax,
-    ) = plt.subplots(figsize=FIGSIZE)
+    fig, ax = plt.subplots(figsize=FIGSIZE)
 
     # Darstellung Stellenbestand
     ax.plot(data.index, data["vacancies"])
 
-    # Titel und Achenbeschriftungen
+    # Titel und Achsenbeschriftungen
     ax.set_title("Gemeldete offene Arbeitsstellen 2016-2025")
     ax.set_xlabel("Monat")
     ax.set_ylabel("Gemeldete Arbeitsstellen")
@@ -101,9 +95,9 @@ def calculate_descriptive_statistics(data):
     maximum_month = vacancies.idxmax()
 
     # Tabelle für Kennzahlen/Werte
-    values = pd.DataFrame(
+    statistics = pd.DataFrame(
         {
-            "Kennzahl:": [
+            "Kennzahl": [
                 "Beobachtungen",
                 "Mittelwert",
                 "Median",
@@ -126,8 +120,12 @@ def calculate_descriptive_statistics(data):
         }
     )
 
-    # Tabelle nach speichern schließen
-    values.to_csv(TABLE_PATH / "tab_01_descriptive_statistics.csv", index=False)
+    # Tabelle speichern
+    statistics.to_csv(
+        TABLE_PATH / "tab_01_descriptive_statistics.csv",
+        index=False,
+        float_format="%.2f",
+    )
 
 
 def calculate_annual_statistics(data):
@@ -145,16 +143,21 @@ def calculate_annual_statistics(data):
     # Prozentuale Veränderung gegenüber Vorjahr
     annual["change_percent"] = annual["annual_mean"].pct_change() * 100
 
-    annual.index.name = "year"
-
     annual_output = annual.rename(
         columns={
             "annual_mean": "Jahresmittelwert",
             "change_percent": "Veränderung zum Vorjahr (in %)",
         }
     )
-    # Tabelle nach speichern schließen
-    annual_output.to_csv(TABLE_PATH / "tab_02_annual_statistics.csv")
+
+    annual_output.index.name = "Jahr"
+
+    # Tabelle speichern
+    annual_output.to_csv(
+        TABLE_PATH / "tab_02_annual_statistics.csv", float_format="%.2f"
+    )
+
+    return annual
 
 
 def plot_annual_average(annual):
@@ -167,7 +170,7 @@ def plot_annual_average(annual):
     ax.bar(annual.index.astype(str), annual["annual_mean"])
 
     # Titel und Achsenbeschriftungen
-    ax.set_title("Durchschnittliche gemeldete offene Arbeitsstellen je Jahr")
+    ax.set_title("Durchschnittlich gemeldete offene Arbeitsstellen je Jahr")
     ax.set_xlabel("Jahr")
     ax.set_ylabel("Durchschnittlicher Stellenbestand")
 
@@ -182,7 +185,7 @@ def plot_annual_average(annual):
     plt.close(fig)
 
 
-def add_calender_features(data):
+def add_calendar_features(data):
     """Ergänzt Spalten für Monate und Jahr für saisonale Darstellungen"""
 
     # Kopie erstellen
@@ -200,14 +203,14 @@ def plot_monthly_boxplot(data):
 
     # Zusammenfassung der Stellenbestände für jeden Kalendermonat
     monthly_values = [
-        data.loc[data["months"] == month, "vacancies"] for month in range(1, 13)
+        data.loc[data["month"] == month, "vacancies"] for month in range(1, 13)
     ]
 
     # Abbildung mit einheitlicher Größe
     fig, ax = plt.subplots(figsize=FIGSIZE)
 
     # Boxplot für 12 Monate
-    ax.boxplot(monthly_values, thick_label=MONTH_LABELS)
+    ax.boxplot(monthly_values, tick_labels=MONTH_LABELS)
 
     # Titel und Achsenbeschriftungen
     ax.set_title("Verteilung der Stellenbestände nach Monat")
@@ -231,9 +234,9 @@ def plot_seasonal_subseries(data):
     """Zeigt Entwicklung jedes Kalendermonats über die Jahre"""
 
     # Abbildung mit einheitlicher Größe
-    fig, ax = plt.subplot(figsize=FIGSIZE)
+    fig, ax = plt.subplots(figsize=FIGSIZE)
 
-    # Verlauf jeder Monat 2015-2026
+    # Verlauf jedes Kalendermonats von 2016-2026
     for month in range(1, 13):
         month_data = data[data["month"] == month]
 
@@ -272,31 +275,109 @@ def plot_year_over_year(data):
     # Abbildung erstellen
     fig, ax = plt.subplots(figsize=FIGSIZE)
 
-    for year in sorted["year"].unique():
+    for year in sorted(data["year"].unique()):
         year_data = data[data["year"] == year]
 
-    ax.plot(year_data["month"], year_data["vacancies"], marker="o", label=str(year))
+        ax.plot(year_data["month"], year_data["vacancies"], marker="o", label=str(year))
 
     ax.set_title("Monatlicher Verlauf nach Kalenderjahr")
     ax.set_ylabel("Gemeldete Arbeitsstellen")
     ax.set_xlabel("Monat")
-    
-    ax.setxticks(range(1,13))
-    ax.setyticks(MONTH_LABELS)
-    
+
+    ax.set_xticks(range(1, 13))
+    ax.set_xticklabels(MONTH_LABELS)
+
     # Legende für Jahre
-    ax.legend(title="Jahr",ncol=2)
-    
+    ax.legend(title="Jahr", ncol=2)
+
     # Gitternetz und automatische Abstände
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    
+
     # Abbildung speichern
-    fig.savefig(
-        FIGURE_PATH / "fig_05_year_over_year.png", dpi=DPI, bbox_inches="tight"
-    )
-    
+    fig.savefig(FIGURE_PATH / "fig_05_year_over_year.png", dpi=DPI, bbox_inches="tight")
+
     # Abbildung nach speichern schließen
     plt.close(fig)
-    
-    
+
+
+def stl_decomposition(data):
+    """Zerlegt Zeitreihe in Trend, Saisonalität und Restkomponente"""
+
+    # additive Zerlegung mit jährlicher Saisonalität
+    # robust = True --> weniger Einfluss Ausreißer
+    stl = STL(data["vacancies"], period=12, robust=True)
+
+    # STL-Zerlegung durchführen
+    result = stl.fit()
+
+    # STL-Komponenten in Tabelle zusammenfassen
+    components = pd.DataFrame(
+        {
+            "Beobachtet": data["vacancies"],
+            "Trend": result.trend,
+            "Saisonalität": result.seasonal,
+            "Rest": result.resid,
+        }
+    )
+
+    components.index.name = "Datum"
+
+    # Tabelle speichern
+    components.to_csv(TABLE_PATH / "tab_03_stl_decomposition.csv", float_format="%.2f")
+
+    # STL-Komponenten darstellen
+    fig = result.plot()
+
+    # Teilgrafiken für Beschriftungen
+    axes = fig.axes
+
+    # Achsenbeschriftungen
+    axes[0].set_ylabel("Beobachtet")
+    axes[1].set_ylabel("Trend")
+    axes[2].set_ylabel("Saisonalität")
+    axes[3].set_ylabel("Rest")
+    axes[3].set_xlabel("Datum")
+
+    fig.suptitle("STL-Zerlegung der gemeldeten Arbeitsstellen")
+
+    # einheitliche/automatische Anpassung Größe/Abstände
+    fig.set_size_inches(10, 9)
+    fig.tight_layout()
+
+    # Abbildung speichern
+    fig.savefig(
+        FIGURE_PATH / "fig_06_stl_decomposition.png", dpi=DPI, bbox_inches="tight"
+    )
+
+    # Abbildung nach speichern schließen
+    plt.close(fig)
+
+
+def main():
+
+    # aufbereitete Zeitreihe laden
+    data = load_data(DATA_PATH)
+
+    # Zeitreihenverlauf
+    plot_time_series(data)
+
+    # deskriptive Kennzahlen
+    calculate_descriptive_statistics(data)
+
+    # Jahresstatistiken
+    annual = calculate_annual_statistics(data)
+    plot_annual_average(annual)
+
+    seasonal_data = add_calendar_features(data)
+
+    # saisonale Darstellungen
+    plot_monthly_boxplot(seasonal_data)
+    plot_seasonal_subseries(seasonal_data)
+    plot_year_over_year(seasonal_data)
+
+    # STL-Zerlegung
+    stl_decomposition(data)
+
+if __name__ == "__main__":
+    main()
