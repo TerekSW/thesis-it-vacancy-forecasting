@@ -74,7 +74,7 @@ def plot_time_series(data):
     ax.plot(data.index, data["vacancies"])
 
     # Titel und Achenbeschriftungen
-    ax.set_title("Gemeldete offene IT-Arbeitsstellen 2016-2025")
+    ax.set_title("Gemeldete offene Arbeitsstellen 2016-2025")
     ax.set_xlabel("Monat")
     ax.set_ylabel("Gemeldete Arbeitsstellen")
 
@@ -83,11 +83,7 @@ def plot_time_series(data):
     fig.tight_layout()
 
     # Abbildung speichern
-    fig.savefig(
-        FIGURE_PATH / "fig_01_time_series.png",
-        dpi=DPI,
-        bbox_inches="tight",
-    )
+    fig.savefig(FIGURE_PATH / "fig_01_time_series.png", dpi=DPI, bbox_inches="tight")
 
     # Abbildung nach speichern schließen
     plt.close(fig)
@@ -171,7 +167,7 @@ def plot_annual_average(annual):
     ax.bar(annual.index.astype(str), annual["annual_mean"])
 
     # Titel und Achsenbeschriftungen
-    ax.set_title("Durchschnittliche gemeldete offene IT-Arbeitsstellen je Jahr")
+    ax.set_title("Durchschnittliche gemeldete offene Arbeitsstellen je Jahr")
     ax.set_xlabel("Jahr")
     ax.set_ylabel("Durchschnittlicher Stellenbestand")
 
@@ -180,11 +176,7 @@ def plot_annual_average(annual):
     fig.tight_layout()
 
     # Abbildung speichern
-    fig.savefig(
-        FIGURE_PATH / "fig_02_annual_average.png",
-        dpi=DPI,
-        bbox_inches="tight",
-    )
+    fig.savefig(FIGURE_PATH / "fig_02_annual_average.png", dpi=DPI, bbox_inches="tight")
 
     # Abbildung nach speichern schließen
     plt.close(fig)
@@ -220,7 +212,7 @@ def plot_monthly_boxplot(data):
     # Titel und Achsenbeschriftungen
     ax.set_title("Verteilung der Stellenbestände nach Monat")
     ax.set_xlabel("Monat")
-    ax.set_ylabel("Gemeldete offene IT-Arbeitsstellen")
+    ax.set_ylabel("Gemeldete offene Arbeitsstellen")
 
     # Gitternetz und automatische Abstände
     ax.grid(axis="y", alpha=0.3)
@@ -233,3 +225,78 @@ def plot_monthly_boxplot(data):
 
     # Abbildung nach speichern schließen
     plt.close(fig)
+
+
+def plot_seasonal_subseries(data):
+    """Zeigt Entwicklung jedes Kalendermonats über die Jahre"""
+
+    # Abbildung mit einheitlicher Größe
+    fig, ax = plt.subplot(figsize=FIGSIZE)
+
+    # Verlauf jeder Monat 2015-2026
+    for month in range(1, 13):
+        month_data = data[data["month"] == month]
+
+        # Entwicklung über Jahre darstellen
+        ax.plot(
+            month_data["year"],
+            month_data["vacancies"],
+            marker="o",
+            label=MONTH_LABELS[month - 1],
+        )
+
+    # Titel und Achsenbeschriftungen
+    ax.set_title("Entwicklung der Kalendermonate über die Jahre")
+    ax.set_ylabel("Gemeldete Arbeitsstellen")
+    ax.set_xlabel("Jahr")
+
+    # Legende für 12 Kalendermonate
+    ax.legend(title="Monat", ncol=3)
+
+    # Gitternetz und automatische Abstände
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+
+    # Abbildung speichern
+    fig.savefig(
+        FIGURE_PATH / "fig_04_seasonal_subseries.png", dpi=DPI, bbox_inches="tight"
+    )
+
+    # Abbildung nach speichern schließen
+    plt.close(fig)
+
+
+def plot_year_over_year(data):
+    """Vergleicht monatliche Verläufe der Kalenderjahre"""
+
+    # Abbildung erstellen
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    for year in sorted["year"].unique():
+        year_data = data[data["year"] == year]
+
+    ax.plot(year_data["month"], year_data["vacancies"], marker="o", label=str(year))
+
+    ax.set_title("Monatlicher Verlauf nach Kalenderjahr")
+    ax.set_ylabel("Gemeldete Arbeitsstellen")
+    ax.set_xlabel("Monat")
+    
+    ax.setxticks(range(1,13))
+    ax.setyticks(MONTH_LABELS)
+    
+    # Legende für Jahre
+    ax.legend(title="Jahr",ncol=2)
+    
+    # Gitternetz und automatische Abstände
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    
+    # Abbildung speichern
+    fig.savefig(
+        FIGURE_PATH / "fig_05_year_over_year.png", dpi=DPI, bbox_inches="tight"
+    )
+    
+    # Abbildung nach speichern schließen
+    plt.close(fig)
+    
+    
