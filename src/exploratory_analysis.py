@@ -74,7 +74,7 @@ def plot_time_series(data):
     ax.plot(data.index, data["vacancies"])
 
     # Titel und Achenbeschriftungen
-    ax.set_title("Gemeldete IT-Arbeitsstellen 2016-2025")
+    ax.set_title("Gemeldete offene IT-Arbeitsstellen 2016-2025")
     ax.set_xlabel("Monat")
     ax.set_ylabel("Gemeldete Arbeitsstellen")
 
@@ -87,6 +87,148 @@ def plot_time_series(data):
         FIGURE_PATH / "fig_01_time_series.png",
         dpi=DPI,
         bbox_inches="tight",
+    )
+
+    # Abbildung nach speichern schließen
+    plt.close(fig)
+
+
+def calculate_descriptive_statistics(data):
+    """Berechnet deskriptive Kennzahlen"""
+
+    # Stellenwerte für Berechnung
+    vacancies = data["vacancies"]
+
+    # niedrigster/höchster Stellenstand mit Monat
+    minimum_month = vacancies.idxmin()
+
+    maximum_month = vacancies.idxmax()
+
+    # Tabelle für Kennzahlen/Werte
+    values = pd.DataFrame(
+        {
+            "Kennzahl:": [
+                "Beobachtungen",
+                "Mittelwert",
+                "Median",
+                "Standardabweichung",
+                "Minimum",
+                "Monat des Minimums",
+                "Maximum",
+                "Monat des Maximums",
+            ],
+            "Wert": [
+                len(vacancies),
+                vacancies.mean(),
+                vacancies.median(),
+                vacancies.std(),
+                vacancies.min(),
+                minimum_month.strftime("%Y-%m"),
+                vacancies.max(),
+                maximum_month.strftime("%Y-%m"),
+            ],
+        }
+    )
+
+    # Tabelle nach speichern schließen
+    values.to_csv(TABLE_PATH / "tab_01_descriptive_statistics.csv", index=False)
+
+
+def calculate_annual_statistics(data):
+    """Berechnet Jahresmittelwerte und Veränderungen zum Vorjahr"""
+
+    # Monatswerte nach Kalenderjahr gruppiert und durchschnittlicher Stellenbestand berechnet
+    annual = (
+        data["vacancies"]
+        .groupby(data.index.year)
+        .mean()
+        .rename("annual_mean")
+        .to_frame()
+    )
+
+    # Prozentuale Veränderung gegenüber Vorjahr
+    annual["change_percent"] = annual["annual_mean"].pct_change() * 100
+
+    annual.index.name = "year"
+
+    annual_output = annual.rename(
+        columns={
+            "annual_mean": "Jahresmittelwert",
+            "change_percent": "Veränderung zum Vorjahr (in %)",
+        }
+    )
+    # Tabelle nach speichern schließen
+    annual_output.to_csv(TABLE_PATH / "tab_02_annual_statistics.csv")
+
+
+def plot_annual_average(annual):
+    """Erstellt Balkendiagramm mit Jahresmittelwerten"""
+
+    # Abbildung mit einheitlicher Größe
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    # durchschnittlicher Stellenbestand je Jahr
+    ax.bar(annual.index.astype(str), annual["annual_mean"])
+
+    # Titel und Achsenbeschriftungen
+    ax.set_title("Durchschnittliche gemeldete offene IT-Arbeitsstellen je Jahr")
+    ax.set_xlabel("Jahr")
+    ax.set_ylabel("Durchschnittlicher Stellenbestand")
+
+    # Gitternetz und automatische Abstände
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+
+    # Abbildung speichern
+    fig.savefig(
+        FIGURE_PATH / "fig_02_annual_average.png",
+        dpi=DPI,
+        bbox_inches="tight",
+    )
+
+    # Abbildung nach speichern schließen
+    plt.close(fig)
+
+
+def add_calender_features(data):
+    """Ergänzt Spalten für Monate und Jahr für saisonale Darstellungen"""
+
+    # Kopie erstellen
+    seasonal_data = data.copy()
+
+    # Kalenderjahr/-monat aus Datumsindex und Zahl (1-12) ableiten
+    seasonal_data["year"] = seasonal_data.index.year
+    seasonal_data["month"] = seasonal_data.index.month
+
+    return seasonal_data
+
+
+def plot_monthly_boxplot(data):
+    """Stellt Verteilung der Stellenwerte nach Monat dar"""
+
+    # Zusammenfassung der Stellenbestände für jeden Kalendermonat
+    monthly_values = [
+        data.loc[data["months"] == month, "vacancies"] for month in range(1, 13)
+    ]
+
+    # Abbildung mit einheitlicher Größe
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    # Boxplot für 12 Monate
+    ax.boxplot(monthly_values, thick_label=MONTH_LABELS)
+
+    # Titel und Achsenbeschriftungen
+    ax.set_title("Verteilung der Stellenbestände nach Monat")
+    ax.set_xlabel("Monat")
+    ax.set_ylabel("Gemeldete offene IT-Arbeitsstellen")
+
+    # Gitternetz und automatische Abstände
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+
+    # Abbildung speichern
+    fig.savefig(
+        FIGURE_PATH / "fig_03_monthly_boxplot.png", dpi=DPI, bbox_inches="tight"
     )
 
     # Abbildung nach speichern schließen
