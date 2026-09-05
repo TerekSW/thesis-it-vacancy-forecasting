@@ -333,11 +333,12 @@ def stl_decomposition(data):
     axes = fig.axes
 
     # Achsenbeschriftungen
+    axes[0].set_title("")
     axes[0].set_ylabel("Beobachtet")
     axes[1].set_ylabel("Trend")
     axes[2].set_ylabel("Saisonalität")
     axes[3].set_ylabel("Rest")
-    axes[3].set_xlabel("Datum")
+    axes[3].set_xlabel("Jahr")
 
     fig.suptitle("STL-Zerlegung der gemeldeten Arbeitsstellen")
 
