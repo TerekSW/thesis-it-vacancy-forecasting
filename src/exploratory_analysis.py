@@ -58,7 +58,7 @@ def load_data(filepath):
     return data
 
 
-def plot_time_series(data): 
+def plot_time_series(data):
     """Erstellt einen Zeitreihenplot für den gesamten Zeitreihenzeitraum 2016-2025"""
 
     # Abbildung mit einheitlicher Größe
@@ -81,7 +81,6 @@ def plot_time_series(data):
 
     # Abbildung nach speichern schließen
     plt.close(fig)
-
 
 
 def calculate_descriptive_statistics(data):
@@ -380,6 +379,7 @@ def main():
 
     # STL-Zerlegung
     stl_decomposition(data)
+
 
 if __name__ == "__main__":
     main()
