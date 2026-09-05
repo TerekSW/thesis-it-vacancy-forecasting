@@ -14,11 +14,11 @@ Darstellungen:
 -Tabellen nach output/tables
 """
 
+from pathlib import Path
+
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 from statsmodels.tsa.seasonal import STL
-from pathlib import Path
 
 # einheitliche Größe für Darstellungen
 FIGSIZE = (10, 5)
@@ -58,7 +58,7 @@ def load_data(filepath):
     return data
 
 
-def plot_time_series(data):
+def plot_time_series(data): 
     """Erstellt einen Zeitreihenplot für den gesamten Zeitreihenzeitraum 2016-2025"""
 
     # Abbildung mit einheitlicher Größe
@@ -81,6 +81,7 @@ def plot_time_series(data):
 
     # Abbildung nach speichern schließen
     plt.close(fig)
+
 
 
 def calculate_descriptive_statistics(data):
