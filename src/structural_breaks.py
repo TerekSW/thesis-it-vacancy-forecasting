@@ -76,4 +76,64 @@ def create_regression_matrix(data):
 
     return regression_data
 
- 
+
+def calculate_rss(y, x):
+    """Berechnet Residuenquadratsumme einer Regression"""
+
+    # lineare Regression schätzen
+    model = sm.OLS(y, x).fit()
+
+    # Summe quadrierter Residuen zurückgeben
+    return model.ssr
+
+
+def chow_test(data, regression_data, break_date):
+    """Führt Chow-Test durch. Vorgegebenen Zeitpunkt auf Strukturbruch prüfen"""
+
+    y = data["vacancies"]
+
+    # Position vorgegebenen Strukturbruch bestimmen
+    break_position = data.index.get_loc(break_date)
+
+    # Regression für gesamte Zeitreihe
+    rss_total = calculate_rss(y, regression_data)
+
+    # Zeitreihe am vorgegebenen Zeitpunkt teilen
+    # Stellenwerte/Variablen vor Bruch
+    y_before = y.iloc[:break_position]
+    x_before = regression_data.iloc[:break_position]
+
+    # Stellenwerte/Variablen ab Bruch
+    y_after = y.iloc[break_position:]
+    x_after = regression_data.iloc[break_position:]
+
+    # Regression beider Zeiträume getrennt schätzen
+    rss_before = calculate_rss(y_before, x_before)
+    rss_after = calculate_rss(y_after, x_after)
+
+    # Anzahl Regressionsparameter
+    parameter_count = regression_data.shape[1]
+
+    # Anzahl Beobachtungen vor/nach Bruch
+    n_before = len(y_before)
+    n_after = len(y_after)
+
+    # Zähler Chow-F-Statistik
+    numerator = (rss_total - (rss_before + rss_after)) / parameter_count
+
+    # Nenner Chow-F-Statistik
+    denominator = (rss_before + rss_after) / (n_before + n_after - 2 * parameter_count)
+
+    # Chow-F-Statisik
+    f_statistic = numerator / denominator
+
+    # Freiheitsgrade
+    dfn = parameter_count
+    dfd = n_before + n_after - 2 * parameter_count
+
+    # p-Wert der f-Verteilung
+    p_value = f.sf(f_statistic, dfn, dfd)
+
+    result = {"break_date": break_date, "f_statistic": f_statistic, "p_value": p_value}
+
+    return result
