@@ -1,0 +1,5 @@
+Zeitreihe,Beobachtungen,ADF-Statistik,ADF-p-Wert,ADF-Lags,KPSS-Statistik,KPSS-p-Wert,KPSS-Lags,Bewertung
+Original,120,-3.6882,"0,0043",12,0.2514,"> 0,10",6,Stationär
+Erste Differenz,119,-2.8880,"0,0468",3,0.5597,"0,0282",5,Nicht eindeutig
+Saisonale Differenz,108,-3.2589,"0,0168",4,0.5256,"0,0359",6,Nicht eindeutig
+Erste + saisonale Differenz,107,-3.6613,"0,0047",11,0.0890,"> 0,10",5,Stationär
