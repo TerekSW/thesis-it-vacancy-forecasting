@@ -35,12 +35,12 @@ TABLE_PATH = Path("output/tables")
 # April 2020 als erster vollständiger Monat (nach Beginn COVID-19-Maßnahmen)
 CHOW_BREAK_DATE = pd.Timestamp("2020-04-01")
 
-# Mindestabschnitt 24 Monate (2 Jahreszyklen), da jeder Kalendermonat mind. 2x
-# und verhindert sehr kurze Ausschläge als Strukturbrüche zu interpretieren
+# Mindestabschnitt 24 Monate (2 Jahreszyklen)
+# verhindert sehr kurze Ausschläge als Strukturbrüche zu interpretieren
 MIN_SEGMENT_LENGTH = 24
 
 # Maximum unbekannter Strukturbrüche
-MAX_BREAKS = 3
+MAX_BREAKS = 4
 
 
 def load_data(filepath):
@@ -55,12 +55,8 @@ def load_data(filepath):
     return data
 
 
-def create_regression_matrix(data):
-    """Erstellt Regressionsvariablen für Strukturbruchtests"""
-
-    # fortlaufender Zeittrend
-    # Januar 2016 = 0, Februar 2016 = 1, ..., Dezember 2025 = 119
-    regression_data = pd.DataFrame({"time": np.arange(len(data))}, index=data.index)
+def create_regression_matrix(data, boundaries):
+    """Erstellt Regressionsvariablen für vorgegebene Zeitabschnitte"""
 
     # Monatsdummies mit Januar als Referenzmonat (month_2, month_3, usw.)
     month_dummies = pd.get_dummies(
@@ -70,11 +66,24 @@ def create_regression_matrix(data):
     # gleichen Datumsindex benutzen
     month_dummies.index = data.index
 
-    # Regressionsdaten und Monatsdummies spaltenweise verbinden
-    regression_data = pd.concat([regression_data, month_dummies], axis=1)
+    # Montatseffekte gelten für gesamten Zeitraum
+    regression_data = month_dummies.copy()
 
-    # Konstante für Grundniveau der Regression
-    regression_data = sm.add_constant(regression_data)
+    # Für jeden Abschnitt eigenes Niveau und Zeittrend erstellen
+    for segment_number, (start, end) in enumerate(pairwise(boundaries), start=1):
+
+        # Innerhalb aktuellen Abschnitt = 1, außerhalb = 0
+        segment_constant = np.zeros(len(data))
+        segment_constant[start:end] = 1
+
+        # eigener Zeittrend innerhalb aktuellen Zeitrend
+        # Start bei 0
+        segment_time = np.zeros(len(data))
+        segment_time[start:end] = np.arange(end - start)
+
+        # Niveau und Zeittrend des Abschnitts hinzufügen
+        regression_data[f"segment_{segment_number}_const"] = segment_constant
+        regression_data[f"segment_{segment_number}_time"] = segment_time
 
     return regression_data
 
@@ -89,7 +98,7 @@ def calculate_rss(y, x):
     return model.ssr
 
 
-def chow_test(data, regression_data, break_date):
+def chow_test(data, break_date):
     """Führt Chow-Test durch. Vorgegebenen Zeitpunkt auf Strukturbruch prüfen"""
 
     # Stellebestand als abhängige Variable
@@ -98,46 +107,50 @@ def chow_test(data, regression_data, break_date):
     # Position vorgegebenen Strukturbruch bestimmen
     break_position = data.index.get_loc(break_date)
 
-    # Regression für gesamte Zeitreihe schätzen
-    total_rss = calculate_rss(y, regression_data)
+    n = len(data)
 
-    # Zeitreihe am vorgegebenen Zeitpunkt teilen
-    # Stellenwerte/Variablen vor Bruch
-    y_before = y.iloc[:break_position]
-    x_before = regression_data.iloc[:break_position]
+    # Modell ohne Strukturbruch
+    restricted_boundaries = (0, n)
 
-    # Stellenwerte/Variablen ab Bruch
-    y_after = y.iloc[break_position:]
-    x_after = regression_data.iloc[break_position:]
+    # Regressionsmatrix ohne Strukturbruch erstellen
+    x_restricted = create_regression_matrix(data, restricted_boundaries)
 
-    # Regression beider Zeiträume getrennt schätzen
-    rss_before = calculate_rss(y_before, x_before)
-    rss_after = calculate_rss(y_after, x_after)
+    # RSS ohne Strukturbruch berechnen
+    rss_restricted = calculate_rss(y, x_restricted)
 
-    # Anzahl Regressionsparameter (Konstante + Zeittrend + Monatsdummies)
-    parameter_count = regression_data.shape[1]
+    # Modell mit Strukturbruch
+    # Modell an vorgegebenen Bruchzeitpunkt teilen
+    unrestricted_boundaries = (0, break_position, n)
 
-    # Anzahl Beobachtungen vor/nach Bruchzeitpunkt
-    n_before = len(y_before)
-    n_after = len(y_after)
+    # Regressionsmatrix mit zwei Abschnitten erstellen
+    x_unrestricted = create_regression_matrix(data, unrestricted_boundaries)
 
-    # Zähler Chow-F-Statistik
-    numerator = (total_rss - (rss_before + rss_after)) / parameter_count
+    # RSS mit Strukturbruch berechnen
+    rss_unrestricted = calculate_rss(y, x_unrestricted)
 
-    # Nenner Chow-F-Statistik
-    denominator = (rss_before + rss_after) / (n_before + n_after - 2 * parameter_count)
+    # Anzahl zusätzlicher Parameter durch Strukturbruch
+    restriction_count = x_unrestricted.shape[1] - x_restricted.shape[1]
 
-    # Chow-F-Statisik
-    # Vergleich gemeinsame Regression mit beiden getrennten Regressionen
+    # Parameteranzahl Modell mit Strukturbruch
+    unrestricted_parameter_count = x_unrestricted.shape[1]
+
+    # Zähler F-Statistik
+    numerator = (rss_restricted - rss_unrestricted) / restriction_count
+
+    # Nenner F-Statistik
+    denominator = rss_unrestricted / (n - unrestricted_parameter_count)
+
+    # F-Statistik berechnen
     f_statistic = numerator / denominator
 
     # Freiheitsgrade
-    dfn = parameter_count
-    dfd = n_before + n_after - 2 * parameter_count
+    dfn = restriction_count
+    dfd = n - unrestricted_parameter_count
 
-    # p-Wert der f-Verteilung
+    # p-Wert der F-Verteilung
     p_value = f.sf(f_statistic, dfn, dfd)
 
+    # Ergebnisse
     result = {"break_date": break_date, "f_statistic": f_statistic, "p_value": p_value}
 
     return result
@@ -164,10 +177,12 @@ def save_chow_results(chow_result):
     )
 
     # Tabelle speichern
-    chow_output.to_csv(TABLE_PATH / "tab_04_chow_test.csv", index=False, float_format="%.4f")
+    chow_output.to_csv(
+        TABLE_PATH / "tab_04_chow_test.csv", index=False, float_format="%.4f"
+    )
 
 
-def bai_perron_analysis(data, regression_data):
+def bai_perron_analysis(data):
     """Schätzt mehrere unbekannte Strukturbrüche nach Bai-Perron-Prinzip
     und wählt Bruchanzahl nach BIC aus"""
 
@@ -176,9 +191,6 @@ def bai_perron_analysis(data, regression_data):
 
     # Anzahl Beobachtungen
     n = len(data)
-
-    # Anzahl Regressionsparameter (Konstante + Zeittrend + Monatsdummies)
-    parameter_count = regression_data.shape[1]
 
     # Ergebnisse für (0-3) Strukturbrüche
     results = []
@@ -208,33 +220,35 @@ def bai_perron_analysis(data, regression_data):
             if np.any(segment_lengths < MIN_SEGMENT_LENGTH):
                 continue
 
-            # Gesamte Residuenquadratsumme aller Abschnitte
-            total_rss = 0
+            # Regressionsmatrix für aktuelle Verteilung erstellen
+            regression_data = create_regression_matrix(data, boundaries)
 
-            # Aus 2 aufeinanderfolgenden Grenzen einen Abschnitt bilden
-            for start, end in pairwise(boundaries):
-                # Regression für jeweiligen Abschnitt berechnen
-                segment_rss = calculate_rss(
-                    y.iloc[start:end], regression_data.iloc[start:end]
-                )
-                # RSS des Abschnitts zu gesamten RSS addieren
-                total_rss += segment_rss
+            # RSS der aktuellen Aufteilung berechnen
+            total_rss = calculate_rss(y, regression_data)
 
             # Prüfen, ob Aufteilung besser (kleinere RSS) als bisher untersuchte Kombinationen
             if total_rss < best_rss:
                 best_rss = total_rss
                 best_breaks = break_positions
 
-        # Anzahl aller geschätzten Parameter des segmentierten Modells
-        total_parameters = ((break_count + 1) * parameter_count) + break_count
+        # Grenzen besten gefundenen Aufteilung
+        best_boundaries = (0, *best_breaks, n)
+
+        # Regressionsmatrix besten Modells erstellen
+        best_regression_data = create_regression_matrix(data, best_boundaries)
+
+        # Anzahl Regressionsparameter bestes Modell
+        regression_parameter_count = best_regression_data.shape[1]
+
+        # geschätzten Bruchpositionen berücksichtigen
+        total_parameters = regression_parameter_count + break_count
 
         # Bayesian Information Criterion
         bic = n * np.log(best_rss / n) + total_parameters * np.log(n)
 
-        # Positionen der ermittelten Brüche
+        # Position der ermittelten Brüche in Datumswert umwandeln
         break_dates = [data.index[position] for position in best_breaks]
 
-        # Ergebnis aktueller Anzahl Brüchen speichern
         results.append(
             {
                 "break_count": break_count,
@@ -243,7 +257,8 @@ def bai_perron_analysis(data, regression_data):
                 "bic": bic,
             }
         )
-    # bestes Modell = niedrigste BIC auswählen
+
+    # bestes Modell = niedrigster BIC-Wert
     best_result = min(results, key=lambda result: result["bic"])
 
     return results, best_result
@@ -297,7 +312,9 @@ def plot_structural_breaks(data, chow_result, bai_perron_result):
     # Bruchzeitpunkte Bai-Perron-Analyse darstellen
     for number, break_date in enumerate(bai_perron_result["break_dates"]):
         ax.axvline(
-            break_date, linestyle=":", label="Bai-Perron-Analyse" if number == 0 else None
+            break_date,
+            linestyle=":",
+            label="Bai-Perron-Analyse" if number == 0 else None,
         )
 
     # Titel und Achsenbeschriftungen
@@ -324,15 +341,12 @@ def main():
     # Aufbereitete Zeitreihe laden
     data = load_data(DATA_PATH)
 
-    # Regressionsvariablen erstellen
-    regression_data = create_regression_matrix(data)
-
     # Chow-Test
-    chow_result = chow_test(data, regression_data, CHOW_BREAK_DATE)
+    chow_result = chow_test(data, CHOW_BREAK_DATE)
     save_chow_results(chow_result)
 
     # Bai-Perron-Analyse
-    bai_perron_results, best_bai_perron = bai_perron_analysis(data, regression_data)
+    bai_perron_results, best_bai_perron = bai_perron_analysis(data)
     save_bai_perron_results(bai_perron_results, best_bai_perron)
 
     # grafische Darstellungen
