@@ -13,7 +13,7 @@ Darstellungen:
 -Tabellen nach output/tables
 """
 
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -62,7 +62,7 @@ def create_regression_matrix(data):
     # Januar 2016 = 0, Februar 2016 = 1, ..., Dezember 2025 = 119
     regression_data = pd.DataFrame({"time": np.arange(len(data))}, index=data.index)
 
-    # Monatsdummies mit Januar als Referenzmonat (month_1, month_2, usw.)
+    # Monatsdummies mit Januar als Referenzmonat (month_2, month_3, usw.)
     month_dummies = pd.get_dummies(
         data.index.month, prefix="month", drop_first=True, dtype=float
     )
@@ -143,6 +143,30 @@ def chow_test(data, regression_data, break_date):
     return result
 
 
+def save_chow_results(chow_result):
+    """Speichert Ergebnisse des Chow-Tests als Tabelle"""
+
+    # Signifikanz auf 5% Niveau beurteilen
+    significance = (
+        "Statistisch signifikant"
+        if chow_result["p_value"] < 0.05
+        else "Nicht signifikant"
+    )
+
+    # Ergebnisstabelle erstellen
+    chow_output = pd.DataFrame(
+        {
+            "Bruchdatum": [chow_result["break_date"].strftime("%Y.%m")],
+            "F-Statistik": [chow_result["f_statistic"]],
+            "p-Wert": [chow_result["p_value"]],
+            "Signifikanz": [significance],
+        }
+    )
+
+    # Tabelle speichern
+    chow_output.to_csv(TABLE_PATH / "tab_04_chow_test.csv", index=False, float_format="%.4f")
+
+
 def bai_perron_analysis(data, regression_data):
     """Schätzt mehrere unbekannte Strukturbrüche nach Bai-Perron-Prinzip
     und wählt Bruchanzahl nach BIC aus"""
@@ -151,7 +175,7 @@ def bai_perron_analysis(data, regression_data):
     y = data["vacancies"]
 
     # Anzahl Beobachtungen
-    n = len(data) 
+    n = len(data)
 
     # Anzahl Regressionsparameter (Konstante + Zeittrend + Monatsdummies)
     parameter_count = regression_data.shape[1]
@@ -188,7 +212,7 @@ def bai_perron_analysis(data, regression_data):
             total_rss = 0
 
             # Aus 2 aufeinanderfolgenden Grenzen einen Abschnitt bilden
-            for start, end in zip(boundaries[:-1], boundaries[1:]):
+            for start, end in pairwise(boundaries):
                 # Regression für jeweiligen Abschnitt berechnen
                 segment_rss = calculate_rss(
                     y.iloc[start:end], regression_data.iloc[start:end]
@@ -223,3 +247,97 @@ def bai_perron_analysis(data, regression_data):
     best_result = min(results, key=lambda result: result["bic"])
 
     return results, best_result
+
+
+def save_bai_perron_results(results, best_result):
+    """Speichert Ergebnisse der Bai-Perron-Analyse als Tabelle"""
+
+    # Ergebnisse für jede untersuchte Bruchanzahl aufbereiten
+    break_dates = []
+
+    for result in results:
+        formatted_dates = []
+
+        for date in result["break_dates"]:
+            formatted_dates.append(date.strftime("%Y.%m"))
+
+        break_dates.append("; ".join(formatted_dates))
+
+    # Ergebnisstabelle erstellen
+    bai_perron_output = pd.DataFrame(
+        {
+            "Anzahl Brüche": [result["break_count"] for result in results],
+            "Bruchdaten": break_dates,
+            "RSS": [result["rss"] for result in results],
+            "BIC": [result["bic"] for result in results],
+            "Ausgewählt": [
+                "Ja" if result["break_count"] == best_result["break_count"] else "Nein"
+                for result in results
+            ],
+        }
+    )
+
+    bai_perron_output.to_csv(
+        TABLE_PATH / "tab_05_bai_perron.csv", index=False, float_format="%.2f"
+    )
+
+
+def plot_structural_breaks(data, chow_result, bai_perron_result):
+    """Stellt ermittelte Strukturbrüche grafisch dar"""
+
+    # Abbildung erstellen
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    # ursprüngliche Zeitreihe darstellen
+    ax.plot(data.index, data["vacancies"], label="Gemeldete offene Arbeitsstellen")
+
+    # vorgegebenen Bruchzeitpunkt Chow-Test darstellen
+    ax.axvline(chow_result["break_date"], linestyle="--", label="Chow-Test")
+
+    # Bruchzeitpunkte Bai-Perron-Analyse darstellen
+    for number, break_date in enumerate(bai_perron_result["break_dates"]):
+        ax.axvline(
+            break_date, linestyle=":", label="Bai-Perron-Analyse" if number == 0 else None
+        )
+
+    # Titel und Achsenbeschriftungen
+    ax.set_title("Strukturbrüche der offenen gemeldeten Arbeitsstellen")
+    ax.set_ylabel("Gemeldete offene Arbeitsstellen")
+    ax.set_xlabel("Jahr")
+
+    # Gitternetz, Legende und automatische Abstände
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+
+    # Abbildung speichern
+    fig.savefig(
+        FIGURE_PATH / "fig_07_structural_breaks.png", dpi=DPI, bbox_inches="tight"
+    )
+
+    # Abbildung nach speichern schließen
+    plt.close(fig)
+
+
+def main():
+
+    # Aufbereitete Zeitreihe laden
+    data = load_data(DATA_PATH)
+
+    # Regressionsvariablen erstellen
+    regression_data = create_regression_matrix(data)
+
+    # Chow-Test
+    chow_result = chow_test(data, regression_data, CHOW_BREAK_DATE)
+    save_chow_results(chow_result)
+
+    # Bai-Perron-Analyse
+    bai_perron_results, best_bai_perron = bai_perron_analysis(data, regression_data)
+    save_bai_perron_results(bai_perron_results, best_bai_perron)
+
+    # grafische Darstellungen
+    plot_structural_breaks(data, chow_result, best_bai_perron)
+
+
+if __name__ == "__main__":
+    main()
