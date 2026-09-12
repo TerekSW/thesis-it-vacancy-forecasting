@@ -1,11 +1,15 @@
 """Erstellt und konfiguriert SARIMA-Modelle für monatliche Zeitreihen"""
 
 import warnings
-from itertools import product
+from itertools import product  # Erzeugt alle Kombinationen der SARIMA-Parameter
 
 import numpy as np
 from statsmodels.stats.diagnostic import acorr_ljungbox
+
+# Warnung bei fehlernder Konvergenz
 from statsmodels.tools.sm_exceptions import ConvergenceWarning
+
+# SARIMAX-Implementierung (keine exogenen Variablen genutzt)
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 # Saisonlänge
@@ -38,7 +42,13 @@ def fit_sarima(train, order, seasonal_order):
     """Schätzt ein SARIMA-Modell auf den Trainingsdaten"""
 
     # SARIMA-Modell mit festgelegter nicht-saisonaler und saisonaler Modellordnung erstellen
-    model = SARIMAX(train, order=order, seasonal_order=seasonal_order)
+    model = SARIMAX(
+        train,
+        order=order,
+        seasonal_order=seasonal_order,
+        enforce_stationarity=True,
+        enforce_invertibility=True,
+    )
 
     # Konvergenzwarnungen nicht direkt ausgeben
     with warnings.catch_warnings():
@@ -67,7 +77,7 @@ def fit_sarima(train, order, seasonal_order):
 def select_sarima_specification(train):
     """Wählt die konvergierende SARIMA-Spezifikation mit den niedrigsten AIC"""
 
-    # Startwert unendlich, damit erster gültier Wert automatisch übernommen wird
+    # Startwert unendlich, damit erster gültiger Wert automatisch übernommen wird
     best_aic = np.inf
 
     # Platzhalter für bisher beste Modellordnung und zugehöriges Modell
@@ -86,7 +96,7 @@ def select_sarima_specification(train):
         # Nicht-saisonale Ordnung (p, d, q)
         order = (p, DIFFERENCING_ORDER, q)
 
-        # Saisonale Ordnung (P, D, Q, S)
+        # Saisonale Ordnung (P, D, Q, s)
         seasonal_order = (
             seasonal_p,
             SEASONAL_DIFFERENCING_ORDER,
@@ -156,3 +166,26 @@ def ljung_box_test(fitted_model, order, seasonal_order):
 
     # Ergebnisse für die spätere Ausgabe zurückgeben
     return {"statistic": statistic, "p_value": p_value, "evaluation": evaluation}
+
+
+def forecast_sarima(train, horizon, order, seasonal_order):
+    """Erstellt eine SARIMA-Prognose mit festgelegter Spezifikation"""
+
+    # Prognosehorizont muss mindestens einen Monat umfassen
+    if horizon < 1:
+        raise ValueError("Der Prognosehorizont muss mindestens 1 betragen")
+
+    # zuvor ausgewählte SARIMA-Spezifikation unverändert
+    # Parameter auf aktuellen Trainingsfenster neu geschätzt
+    fitted_model = fit_sarima(train=train, order=order, seasonal_order=seasonal_order)
+
+    # Prüfen, ob erneute Modellschätzung konvergiert
+    if not fitted_model.mle_retvals.get("converged", False):
+        raise ValueError(
+            "Das SARIMA-Modell ist bei der erneuten Schätzung nicht konvergiert"
+        )
+
+    # Prognose für vollständigen Prognosehorizont erstellen
+    forecast = fitted_model.forecast(steps=horizon)
+
+    return forecast.to_numpy()
