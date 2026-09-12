@@ -1,0 +1,4 @@
+Modell,Prognosehorizont,Beobachtungen,MAE,RMSE,MAPE (in %),Mean Error
+Saisonales Naive-Modell,1,60,3938.0000,4286.0506,22.2176,-639.3333
+Saisonales Naive-Modell,3,58,3993.6207,4336.5291,22.4518,-581.2069
+Saisonales Naive-Modell,12,49,4052.4490,4364.0884,23.1733,-1300.6122

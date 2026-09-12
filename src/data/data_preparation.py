@@ -64,9 +64,7 @@ def load_data(filepath):
     df = df.dropna(subset=["date"])
 
     # Umwandlung Stellenbestand in Interger
-    df["vacancies"] = pd.to_numeric(df["vacancies"]).astype(
-        int
-    )  
+    df["vacancies"] = pd.to_numeric(df["vacancies"]).astype(int)
 
     # Sortierung Datum (aufsteigend) und neuer Index
     df = df.sort_values("date")
@@ -107,7 +105,7 @@ def check_data(df):
             print(f"Duplikate: {duplicate_months}")
 
 
-if __name__ == "__main__":
+def main():
     # unbearbeiteter BA-Export
     filepath = (
         "data/raw/ba_gemeldete_arbeitsstellen_bhg43_2016-01_2025-12_stand-2026-09.csv"
@@ -123,3 +121,7 @@ if __name__ == "__main__":
     print(
         "\nDatei erfolgreich gespeichert unter data/processed/it_vacancies_monthly.csv"
     )
+
+
+if __name__ == "__main__":
+    main()
