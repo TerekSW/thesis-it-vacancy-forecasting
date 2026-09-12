@@ -1,0 +1,12 @@
+Modell,Parameter,Wert
+SARIMA,p,2
+SARIMA,d,0
+SARIMA,q,1
+SARIMA,P,1
+SARIMA,D,0
+SARIMA,Q,0
+SARIMA,Saisonlänge,12
+SARIMA,AIC,902.6475292655643
+SARIMA,Ljung-Box-Statistik,0.8343029806781215
+SARIMA,Ljung-Box-p-Wert,0.999094136798577
+SARIMA,Bewertung,Keine signifikante verbleibende Autokorrelation

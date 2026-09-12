@@ -6,7 +6,12 @@ import pandas as pd
 
 from src.evaluation.metrics import calculate_metrics
 from src.evaluation.rolling_origin import rolling_origin
-from src.models.seasonal_naive import forecast_seasonal_naive
+from src.models.sarima import (
+    forecast_sarima,
+    ljung_box_test,
+    select_sarima_specification,
+)
+from src.models.seasonal_naive import SEASONAL_PERIOD, forecast_seasonal_naive
 
 # Dateipfade
 DATA_PATH = Path("data/processed/it_vacancies_monthly.csv")
@@ -46,12 +51,102 @@ def create_checkpoint_name(model_key, horizon):
     return CHECKPOINT_PATH / f"main_{model_key}_h{horizon}.csv"
 
 
+def save_model_configuration(model_key, model_name, configuration):
+    """Speichert die Konfiguration des Prognosemodells"""
+
+    # Unterordner für Modell erstellen
+    model_path = TABLE_PATH / model_key
+
+    model_path.mkdir(parents=True, exist_ok=True)
+
+    rows = []
+
+    # Modell, Werte und Parameter hinzufügen
+    for parameter, value in configuration.items():
+        rows.append({"Modell": model_name, "Parameter": parameter, "Wert": value})
+
+    # Konfiguration in Tabelle umwandeln
+    configuration_table = pd.DataFrame(rows)
+
+    # Konfiguration speichern
+    configuration_table.to_csv(model_path / "configuration.csv", index=False)
+
+
+def verify_seasonal_naive(vacancies):
+    """Überprüft das Rolling-Origin-Verfahren am saisonalen Naive-Modell"""
+
+    for horizon in HORIZONS:
+
+        results = rolling_origin(
+            vacancies=vacancies,
+            forecast_function=forecast_seasonal_naive,
+            model_name="Verifikation",
+            initial_train_size=INITIAL_TRAINING_SIZE,
+            horizon=horizon,
+            max_iterations=1,
+        )
+
+        # Position des ersten Prognoseziels
+        target_position = INITIAL_TRAINING_SIZE + horizon - 1
+
+        # Erwarete Prognose entspricht Vorjahresmonat
+        expected_forecast = vacancies.iloc[target_position - 12]
+
+        if results["forecast"].iloc[0] != expected_forecast:
+            raise ValueError(
+                f"Verifikation fehlgeschlagen für h={horizon}: {results['forecast'].iloc[0]} statt {expected_forecast}"
+            )
+
+    print("Verifikation des Rolling-Origin-Verfahrens erfolgreich")
+
+
+def configure_sarima(vacancies):
+    """Konfiguriert das SARIMA-Modell für die Hauptanalyse"""
+
+    # Initiales Trainingsfenster (60 Beobachtungen)
+    initial_train = vacancies.iloc[:INITIAL_TRAINING_SIZE]
+
+    # SARIMA-Spezifikation mit niedrigstem AIC
+    fitted_model, order, seasonal_order = select_sarima_specification(initial_train)
+
+    # Residuen des ausgewählten Modells untersuchen
+    ljung_box_result = ljung_box_test(fitted_model, order, seasonal_order)
+
+    # SARIMA-Konfiguration über die allgemeine Speicherfunktion speichern
+    save_model_configuration(
+        model_key="sarima",
+        model_name="SARIMA",
+        configuration={
+            "p": order[0],
+            "d": order[1],
+            "q": order[2],
+            "P": seasonal_order[0],
+            "D": seasonal_order[1],
+            "Q": seasonal_order[2],
+            "Saisonlänge": seasonal_order[3],
+            "AIC": fitted_model.aic,
+            "Ljung-Box-Statistik": ljung_box_result["statistic"],
+            "Ljung-Box-p-Wert": ljung_box_result["p_value"],
+            "Bewertung": ljung_box_result["evaluation"],
+        },
+    )
+
+    # Wrapper-Funktion
+    # rolling_origin muss nur train und horizon übergeben
+    def sarima_forecast_function(train, horizon):
+        return forecast_sarima(
+            train=train, horizon=horizon, order=order, seasonal_order=seasonal_order
+        )
+
+    return sarima_forecast_function
+
+
 def evaluate_model(vacancies, model_key, model_name, forecast_function):
     """Evaluiert ein Prognosemodell über alle Prognosehorizonte"""
 
     # Unterordner für Modell
     model_path = TABLE_PATH / model_key
-    model_path.mkdir(exist_ok=True)
+    model_path.mkdir(parents=True, exist_ok=True)
 
     metrics = []
 
@@ -105,40 +200,28 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
     metrics_table.to_csv(model_path / "metrics.csv", index=False, float_format="%.4f")
 
 
-def verify_seasonal_naive(vacancies):
-    """Überprüft das Rolling-Origin-Verfahren am saisonalen Naive-Modell"""
-
-    for horizon in HORIZONS:
-
-        results = rolling_origin(
-            vacancies=vacancies,
-            forecast_function=forecast_seasonal_naive,
-            model_name="Verifikation",
-            initial_train_size=INITIAL_TRAINING_SIZE,
-            horizon=horizon,
-            max_iterations=1,
-        )
-
-        # Position des ersten Prognoseziels
-        target_position = INITIAL_TRAINING_SIZE + horizon - 1
-
-        # Erwarete Prognose entspricht Vorjahresmonat
-        expected_forecast = vacancies.iloc[target_position - 12]
-
-        if results["forecast"].iloc[0] != expected_forecast:
-            raise ValueError(
-                f"Verifikation fehlgeschlagen für h={horizon}: {results['forecast'].iloc[0]} statt {expected_forecast}"
-            )
-
-    print("Verfikation des Rolling-Origin-Verfahrens erfolgreich")
-
-
 def main():
 
+    # Zeitreihe laden
     vacancies = load_series(DATA_PATH)
 
+    # Rolling-Origin-Verfahren überprüfen
     verify_seasonal_naive(vacancies)
 
+    # Für saisonales Naive-Modell configuration.csv speichern
+    save_model_configuration(
+        model_key="seasonal_naive",
+        model_name="Saisonales Naive-Modell",
+        configuration={"Saisonlänge": SEASONAL_PERIOD},
+    )
+
+    # SARIMA konfigurieren
+    sarima_forecast_function = configure_sarima(vacancies)
+
+    # SARIMA zu Prognosemodellen hinzufügen
+    MODELS["sarima"] = {"name": "SARIMA", "forecast_function": sarima_forecast_function}
+
+    # Alle Prognosemodelle evaluieren
     for model_key, model in MODELS.items():
 
         print(f"{model['name']}:")
