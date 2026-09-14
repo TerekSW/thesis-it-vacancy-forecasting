@@ -7,12 +7,30 @@ import pandas as pd
 
 from src.evaluation.metrics import calculate_metrics
 from src.evaluation.rolling_origin import rolling_origin
+from src.models.prophet import (
+    DAILY_SEASONALITY,
+    GROWTH,
+    SEASONALITY_MODE,
+    WEEKLY_SEASONALITY,
+    YEARLY_SEASONALITY,
+    forecast_prophet,
+)
 from src.models.sarima import (
     forecast_sarima,
     ljung_box_test,
     select_sarima_specification,
 )
 from src.models.seasonal_naive import SEASONAL_PERIOD, forecast_seasonal_naive
+from src.models.xgboost import (
+    LAGS,
+    N_ITER_SEARCH,
+    N_SPLITS,
+    PARAMETER_DISTRIBUTIONS,
+    RANDOM_STATE,
+    ROLLING_WINDOW,
+    VALIDATION_SIZE,
+    forecast_xgboost,
+)
 
 # Dateipfade
 DATA_PATH = Path("data/processed/it_vacancies_monthly.csv")
@@ -125,6 +143,7 @@ def configure_sarima(vacancies):
             "D": seasonal_order[1],
             "Q": seasonal_order[2],
             "Saisonlänge": seasonal_order[3],
+            "Konstantenterm": "Ja",
             "AIC": fitted_model.aic,
             "Ljung-Box-Statistik": ljung_box_result["statistic"],
             "Ljung-Box-p-Wert": ljung_box_result["p_value"],
@@ -228,6 +247,58 @@ def main():
     # SARIMA zu Prognosemodellen hinzufügen
     MODELS["sarima"] = {"name": "SARIMA", "forecast_function": sarima_forecast_function}
 
+    # Prophet-Konfiguration speichern
+    save_model_configuration(
+        model_key="prophet",
+        model_name="Prophet",
+        configuration={
+            "Trend": GROWTH,
+            "Jährliche Saisonalität": YEARLY_SEASONALITY,
+            "Wöchentliche Saisonalität": WEEKLY_SEASONALITY,
+            "Tägliche Saisonalität": DAILY_SEASONALITY,
+            "Saisonalitätsmodus": SEASONALITY_MODE,
+            "Changepoints": "Automatisch",
+            "Feiertage": "Nein",
+            "Exogene Variablen": "Nein",
+        },
+    )
+
+    # Prophet zu Prognosemodellen hinzufügen
+    MODELS["prophet"] = {
+        "name": "Prophet",
+        "forecast_function": forecast_prophet,
+    }
+
+    # XGBoost-Konfiguration speichern
+    save_model_configuration(
+        model_key="xgboost",
+        model_name="XGBoost",
+        configuration={
+            "Lags": str(LAGS),
+            "Gleitender Mittelwert": f"{ROLLING_WINDOW} Monate",
+            "Monatsdummies": 11,
+            "Suchverfahren": "Random Search",
+            "Random-Search-Iterationen": N_ITER_SEARCH,
+            "Time-Series-Splits": N_SPLITS,
+            "Validierungsgröße": VALIDATION_SIZE,
+            "Auswahlkriterium": "MSE",
+            "Random State": RANDOM_STATE,
+            "Mehrschrittstrategie": "Rekursiv",
+            "n_estimators": str(PARAMETER_DISTRIBUTIONS["n_estimators"]),
+            "max_depth": str(PARAMETER_DISTRIBUTIONS["max_depth"]),
+            "learning_rate": str(PARAMETER_DISTRIBUTIONS["learning_rate"]),
+            "subsample": str(PARAMETER_DISTRIBUTIONS["subsample"]),
+            "colsample_bytree": str(PARAMETER_DISTRIBUTIONS["colsample_bytree"]),
+            "min_child_weight": str(PARAMETER_DISTRIBUTIONS["min_child_weight"]),
+        },
+    )
+    
+    # XGBoost zu Prognosemodellen hinzufügen
+    MODELS["xgboost"] = {
+        "name": "XGBoost",
+        "forecast_function": forecast_xgboost,
+    }
+    
     # Alle Prognosemodelle evaluieren
     for model_key, model in MODELS.items():
 

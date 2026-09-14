@@ -91,7 +91,7 @@ def tune_xgboost(train):
         scoring="neg_mean_squared_error",
         cv=time_series_split,
         random_state=RANDOM_STATE,
-        n_jobs=-1,
+        n_jobs=1,
     )
 
     # Hyperparameter auf dem aktuellen Trainingsfenster optimieren
