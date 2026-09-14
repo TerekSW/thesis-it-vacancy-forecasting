@@ -41,35 +41,44 @@ SIGNIFICANCE_LEVEL = 0.05
 def fit_sarima(train, order, seasonal_order):
     """Schätzt ein SARIMA-Modell auf den Trainingsdaten"""
 
-    # SARIMA-Modell mit festgelegter nicht-saisonaler und saisonaler Modellordnung erstellen
+    # SARIMA-Modell mit festgelegter Ordnung
+    # Da d = D = 0 gilt, wird ein Konstantenterm c berücksichtigt
+    # um das von null verschiedene Niveau der Zeitreihe abzubilden
     model = SARIMAX(
         train,
         order=order,
         seasonal_order=seasonal_order,
+        trend="c",
         enforce_stationarity=True,
         enforce_invertibility=True,
     )
 
-    # Konvergenzwarnungen nicht direkt ausgeben
+    # Konvergenzwarnungen unterdrücken
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
 
         try:
-            # Modellparameter mittels Maximum-Likelihood schätzen
-            fitted_model = model.fit(disp=False, maxiter=500)
+            # Modell mit Standardoptimierer schätzen
+            fitted_model = model.fit(
+                disp=False,
+                maxiter=500,
+            )
 
-            # mle_retvals enthält Informationen zum Optimierungsprozess
-            # converged" gibt an, ob das Konvergenzkriterium erreicht wurde
+            # Prüfen, ob das Optimierungsverfahren konvergiert ist
             converged = fitted_model.mle_retvals.get("converged", False)
 
-        # Numerische Fehler
+        # Numerische Probleme bei der Schätzung abfangen
         except (np.linalg.LinAlgError, ValueError):
             fitted_model = None
             converged = False
 
-        # Bei fehlender Konvergenz oder numerischen Abbruch gleiche SARIMA-Spezifikation mit Nelder-Mead erneut geschätzt
+        # Bei fehlender Konvergenz Spezifikation erneut mit Nelder-Mead geschätzt
         if not converged:
-            fitted_model = model.fit(disp=False, method="nm", maxiter=1000)
+            fitted_model = model.fit(
+                disp=False,
+                method="nm",
+                maxiter=1000,
+            )
 
     return fitted_model
 
@@ -175,17 +184,30 @@ def forecast_sarima(train, horizon, order, seasonal_order):
     if horizon < 1:
         raise ValueError("Der Prognosehorizont muss mindestens 1 betragen")
 
-    # zuvor ausgewählte SARIMA-Spezifikation unverändert
-    # Parameter auf aktuellen Trainingsfenster neu geschätzt
-    fitted_model = fit_sarima(train=train, order=order, seasonal_order=seasonal_order)
+    # ausgewählte SARIMA-Spezifikation auf aktuellen Trainingsfenster erneut geschätzt
+    fitted_model = fit_sarima(
+        train=train,
+        order=order,
+        seasonal_order=seasonal_order,
+    )
 
-    # Prüfen, ob erneute Modellschätzung konvergiert
+    # Prüfen, ob erneute Schätzung konvergiert 
     if not fitted_model.mle_retvals.get("converged", False):
         raise ValueError(
             "Das SARIMA-Modell ist bei der erneuten Schätzung nicht konvergiert"
         )
 
-    # Prognose für vollständigen Prognosehorizont erstellen
-    forecast = fitted_model.forecast(steps=horizon)
+    # Prognose für den vollständigen Prognosehorizont erzeugen
+    forecast = fitted_model.forecast(steps=horizon).to_numpy()
 
-    return forecast.to_numpy()
+    # Nicht-endliche Werte --> numerisch ungültige Modellschätzung 
+    if not np.all(np.isfinite(forecast)):
+        raise ValueError("SARIMA erzeugte nicht-endliche Prognosewerte")
+
+    # Eine reine Nullprognose wird als zusätzliche Plausibilitätsprüfung abgefangen
+    if np.allclose(forecast, 0.0):
+        raise ValueError(
+            "SARIMA erzeugte ausschließlich Nullwerte "
+        )
+
+    return forecast

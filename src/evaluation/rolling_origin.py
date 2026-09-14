@@ -18,7 +18,7 @@ def rolling_origin(
 ):
     """Führt Rolling-Origin-Validierung mit wachsenden Trainingsfenster durch"""
 
-    # initiale Trainingsfenster mindestens eine Beobachtung
+    # initiale Trainingsfenster muss mindestens eine Beobachtung umfassen
     if initial_train_size < 1:
         raise ValueError("Das initiale Trainingsfenster muss mindestens 1 betragen")
 
@@ -87,6 +87,13 @@ def rolling_origin(
 
         # Ausgabe Prognosemodelle in eindimensionalen numpy Array
         forecast = np.asarray(forecast, dtype=float).reshape(-1)
+
+        # Prüfen, ob alle Prognosewerte numerisch gültig sind
+        if not np.all(np.isfinite(forecast)):
+            raise ValueError(
+                f"{model_name} erzeugte nicht-endliche Prognosewerte "
+                f"bei Prognoseursprung {train.index[-1]}"
+            )
 
         # Modell erzeugt tatsächlich so viele Prognosewerte, wie durch Prognosehorizonte vorgegeben
         if len(forecast) != horizon:

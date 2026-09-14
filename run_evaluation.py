@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from src.evaluation.metrics import calculate_metrics
@@ -161,6 +162,12 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
             horizon=horizon,
             checkpoint_path=create_checkpoint_name(model_key, horizon),
         )
+
+        # Prognosen auf ungültige Werte prüfen
+        print(f"\nPrüfung {model_name}, h={horizon}:")
+        print("Nullprognosen:", (results["forecast"] == 0).sum())
+        print("Fehlende Prognosen:", results["forecast"].isna().sum())
+        print("Alle Prognosen endlich:", np.isfinite(results["forecast"]).all())
 
         # Anzahl der erwartete Rolling-Origin-Iterationen überprüfen
         if len(results) != EXPECTED_ITERATIONS[horizon]:
