@@ -14,6 +14,7 @@ ROLLING_WINDOW = 3
 # Parameter für Hyperparameteroptimierung
 N_ITER_SEARCH = 50
 N_SPLITS = 3
+VALIDATION_SIZE = 6
 RANDOM_STATE = 42
 
 # Suchraum für Hyperparameter
@@ -74,7 +75,7 @@ def tune_xgboost(train):
 
     # Zeitliche Reihenfolge bei der Kreuzvalidierung
     # Jeder Validierungschritt zeitlich nach zugehörigen Trainingsdaten
-    time_series_split = TimeSeriesSplit(n_splits=N_SPLITS)
+    time_series_split = TimeSeriesSplit(n_splits=N_SPLITS, test_size=VALIDATION_SIZE)
 
     # Ausgangsmodell für die Hyperparameteroptimierung
     model = XGBRegressor(
@@ -98,3 +99,72 @@ def tune_xgboost(train):
 
     # Beste Parameterkombination zurückgeben
     return search.best_params_
+
+
+def forecast_xgboost(train, horizon):
+    """Erstellt eine rekursive XGBoost-Prognose für den vorgegebenen Horizont"""
+
+    # Prognosehorizont muss mindestens einen Monat umfassen
+    if horizon < 1:
+        raise ValueError("Der Prognosehorizont muss mindestens 1 betragen")
+
+    # Hyperparameter auf dem aktuellen Trainingsfenster neu optimieren
+    best_params = tune_xgboost(train)
+
+    # Trainingsdaten mit Lag-, Rolling- und Kalendermerkmalen erstellen
+    X, y = prepare_xgboost_data(train)
+
+    # XGBoost-Modell mit den besten Hyperparametern erstellen
+    model = XGBRegressor(
+        objective="reg:squarederror", random_state=RANDOM_STATE, n_jobs=1, **best_params
+    )
+
+    # Modell auf dem aktuellen Trainingsfenster trainieren
+    model.fit(X, y)
+
+    # Kopie bisheriger Zeitreihe für rekursive Prognose
+    history = train.copy()
+
+    # Liste für einzelne Prognoseschritte
+    forecasts = []
+
+    # Prognosen schrittweise bis gewünschten Horizont erzeugen
+    for step in range(horizon):
+
+        # Nächsten monatlichen Zeitpunkt bestimmen
+        next_date = history.index[-1] + pd.offsets.MonthBegin(1)
+
+        # Leeren zukünftigen Wert an die bisherige Zeitreihe anhängen
+        # Ermöglicht Merkmale für den nächsten Monat zu erzeugen
+        extended_series = pd.concat([history, pd.Series([np.nan], index=[next_date])])
+
+        # Merkmale einschließlich nächsten Monat erzeugen
+        feature_data = create_xgboost_features(extended_series)
+
+        # Nur Merkmale des nächsten zu prognostizierenden Monats verwenden
+        X_next = feature_data.drop(columns="target").iloc[[-1]]
+
+        # Prüfen, ob alle benötigten Lag-, Rolling- und Kalendermerkmale vorliegen
+        # 1. any(): prüft jede Spalte auf mind. einen fehlenden Wert
+        # 2. any(): prüft, ob mind. eine dieser Spalten betroffen ist
+        if X_next.isna().any().any():
+            raise ValueError(
+                f"XGBoost konnte für {next_date.date()} "
+                "keine vollständigen Merkmale erzeugen"
+            )
+
+        # Nächsten Monatswert prognostizieren
+        prediction = float(model.predict(X_next)[0])
+
+        # Nicht-endliche Werte --> numerisch ungültige Modellschätzung
+        if not np.isfinite(prediction):
+            raise ValueError("XGBoost erzeugte nicht-endliche Prognosewerte")
+
+        # Prognose speichern
+        forecasts.append(prediction)
+
+        # Prognostizierten Wert an die Historie anhängen
+        history.loc[next_date] = prediction
+
+    # Prognosen als eindimensionales NumPy-Array zurückgeben
+    return np.asarray(forecasts, dtype=float)
