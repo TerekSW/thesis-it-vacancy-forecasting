@@ -7,7 +7,7 @@ import pandas as pd
 
 from src.evaluation.metrics import calculate_metrics
 from src.evaluation.rolling_origin import rolling_origin
-from src.models.prophet import (
+from src.models.prophet_model import (
     DAILY_SEASONALITY,
     GROWTH,
     SEASONALITY_MODE,
@@ -15,13 +15,13 @@ from src.models.prophet import (
     YEARLY_SEASONALITY,
     forecast_prophet,
 )
-from src.models.sarima import (
+from src.models.sarima_model import (
     forecast_sarima,
     ljung_box_test,
     select_sarima_specification,
 )
-from src.models.seasonal_naive import SEASONAL_PERIOD, forecast_seasonal_naive
-from src.models.xgboost import (
+from src.models.seasonal_naive_model import SEASONAL_PERIOD, forecast_seasonal_naive
+from src.models.xgboost_model import (
     LAGS,
     N_ITER_SEARCH,
     N_SPLITS,

@@ -60,7 +60,7 @@ def prepare_xgboost_data(train):
     # werden nicht zum Training verwendet
     data = data.dropna()
 
-    # Eingabemerkmale X von der vorherzusagenden Zielvariable y trennen
+    # Eingangsemerkmale X von der vorherzusagenden Zielvariable y trennen
     X = data.drop(columns="target")
     y = data["target"]
 
