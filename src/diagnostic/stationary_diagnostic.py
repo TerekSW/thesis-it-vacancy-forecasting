@@ -207,7 +207,7 @@ def save_stationarity_results(results):
 
     # Tabelle speichern
     stationarity_output.to_csv(
-        TABLE_PATH / "tab_06_stationarity_tests.csv", index=False, float_format="%.4f"
+        TABLE_PATH / "tab_07_stationarity_tests.csv", index=False, float_format="%.4f"
     )
 
 

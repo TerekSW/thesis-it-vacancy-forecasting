@@ -6,7 +6,8 @@ Vorgehen:
 2. Regressionsvariablen
 3. Chow-Test für vorgegebenen Bruchzeitpunkt
 4. Bai-Perron-Analyse für unbekannte Bruchzeitpunkte
-5. Ergebnisse speichern/darstellen
+5. Robustheitsprüfung mit unterschiedlichen Mindestsegmenlängen und Auswahlkriterien
+6. Ergebnisse speichern/darstellen
 
 Darstellungen:
 -Grafiken nach output/figures
@@ -39,8 +40,15 @@ CHOW_BREAK_DATE = pd.Timestamp("2020-04-01")
 # verhindert sehr kurze Ausschläge als Strukturbrüche zu interpretieren
 MIN_SEGMENT_LENGTH = 24
 
-# Maximum unbekannter Strukturbrüche
+# Mindestsegmentlänge für Robustheitsanalyse
+ROBUSTNESS_MIN_SEGMENT_LENGTHS = [12, 24, 36]
+
+# Maximum zu schätzende Bruchzeitpunkte
 MAX_BREAKS = 4
+
+# Straffaktor 0.299 * log(n)^2.1
+LWZ_COEFFICIENT = 0.299
+LWZ_EXPONENT = 2.1
 
 
 def load_data(filepath):
@@ -96,6 +104,23 @@ def calculate_rss(y, x):
 
     # Summe quadrierten Abweichung zwischen beobachteten und durch Regression geschätzten Werten
     return model.ssr
+
+
+def calculate_information_criteria(rss, n, parameter_count):
+    """Berechnet BIC und LWZ für eine geschätzte Segmentierung"""
+
+    # Gleicher Anpassungsterm für beide Kriterien
+    fit_term = n * np.log(rss / n)
+
+    # BIC steigt die Strafe für zusätzliche Parameter mit log(n)
+    bic_penalty = np.log(n)
+    bic = fit_term + parameter_count * bic_penalty
+
+    # LWZ besitzt stärkerem Strafterm
+    lwz_penalty = LWZ_COEFFICIENT * np.log(n) ** LWZ_EXPONENT
+    lwz = fit_term + parameter_count * lwz_penalty
+
+    return bic, lwz
 
 
 def chow_test(data, break_date):
@@ -182,8 +207,8 @@ def save_chow_results(chow_result):
     )
 
 
-def bai_perron_analysis(data):
-    """Schätzt mehrere unbekannte Strukturbrüche nach Bai-Perron-Prinzip
+def bai_perron_analysis(data, min_segment_length=MIN_SEGMENT_LENGTH):
+    """Schätzt unbekannte Strukturbrüche nach Bai-Perron-Prinzip
     und wählt Bruchanzahl nach BIC aus"""
 
     # Stellenbestand als abhängige Variable
@@ -192,20 +217,26 @@ def bai_perron_analysis(data):
     # Anzahl Beobachtungen
     n = len(data)
 
+    # Maximale mögliche Bruchanzahl abhängig von der Mindestsegmentlänge bestimmen
+    max_admissible_breaks = min(
+        MAX_BREAKS,
+        n // min_segment_length - 1,
+    )
+
     # Ergebnisse für (0-3) Strukturbrüche
     results = []
 
     # unterschiedliche Anzahl von Strukturbrüchen (0-3) untersuchen
-    for break_count in range(MAX_BREAKS + 1):
+    for break_count in range(max_admissible_breaks + 1):
         # Zu Beginn keine optimale Aufteilung, daher Vergleichswert unendlich
         best_rss = np.inf
         # Positionen für beste Brüche
         best_breaks = ()
 
         # Mögliche Bruchzeitpunkte erzeugen
-        # mind. 24 Monate und mind. 24 Monate am Ende übrig
+        # Anfang und Ende muss jeweils mindestens festgelegte Mindestsegmentlänge verbleiben
         possible_breaks = combinations(
-            range(MIN_SEGMENT_LENGTH, n - MIN_SEGMENT_LENGTH + 1), break_count
+            range(min_segment_length, n - min_segment_length + 1), break_count
         )
 
         # Jede mögliche Kombination von Bruchzeitpunkten prüfen
@@ -217,7 +248,7 @@ def bai_perron_analysis(data):
             segment_lengths = np.diff(boundaries)
 
             # Mindestlänge Abschnitt überpüfen, wenn zu kurz Kombination nicht untersuchen
-            if np.any(segment_lengths < MIN_SEGMENT_LENGTH):
+            if np.any(segment_lengths < min_segment_length):
                 continue
 
             # Regressionsmatrix für aktuelle Verteilung erstellen
@@ -231,6 +262,15 @@ def bai_perron_analysis(data):
                 best_rss = total_rss
                 best_breaks = break_positions
 
+        # Prüfen, ob für die aktuelle Bruchanzahl zulässige
+        # Segmentierung gefunden wurde
+        if not np.isfinite(best_rss):
+            raise RuntimeError(
+                "Keine zulässige Segmentierung für "
+                f"{break_count} Brüche und Mindestsegmentlänge "
+                f"{min_segment_length} gefunden."
+            )
+
         # Grenzen besten gefundenen Aufteilung
         best_boundaries = (0, *best_breaks, n)
 
@@ -243,8 +283,8 @@ def bai_perron_analysis(data):
         # geschätzten Bruchpositionen berücksichtigen
         total_parameters = regression_parameter_count + break_count
 
-        # Bayesian Information Criterion
-        bic = n * np.log(best_rss / n) + total_parameters * np.log(n)
+        # BIC und LWZ für beste Segmentierung berechnen
+        bic, lwz = calculate_information_criteria(best_rss, n, total_parameters)
 
         # Position der ermittelten Brüche in Datumswert umwandeln
         break_dates = [data.index[position] for position in best_breaks]
@@ -255,6 +295,7 @@ def bai_perron_analysis(data):
                 "break_dates": break_dates,
                 "rss": best_rss,
                 "bic": bic,
+                "lwz": lwz,
             }
         )
 
@@ -262,6 +303,61 @@ def bai_perron_analysis(data):
     best_result = min(results, key=lambda result: result["bic"])
 
     return results, best_result
+
+
+def select_best_break_result(results, criterion):
+    """Wählt bestes Modell anhand von BIC und LWZ aus"""
+
+    criterion = criterion.lower()
+
+    # nur beide Auswahlkriterien zulassen
+    if criterion not in {"bic", "lwz"}:
+        raise ValueError("Kriterium muss 'bic' oder 'lwz' sein")
+
+    # kleinsten Wert des gewählten Informationskriteriums auswählen
+    return min(results, key=lambda result: result[criterion])
+
+
+def run_bai_perron_robustness(data, reference_results=None):
+    """Prüft Stabilität der Bruchzeitpunkte über mehrere Varianten
+
+    -Mindestsegmentlängen 12, 24 und 36 Monate
+    -optimale Bruchzahl für jede Mindestsegmentlänge anhand BIC und LWZ ausgewählt"""
+
+    robustness_results = []
+
+    for min_segment_length in ROBUSTNESS_MIN_SEGMENT_LENGTHS:
+
+        # Hauptanalyse mit Mindestsegmentlänge 24 Monate bereits außerhalb Robustheitsprüfung durchgeführt
+        if min_segment_length == MIN_SEGMENT_LENGTH and reference_results is not None:
+
+            # vorhandene Ergebnisse aus Hauptanalyse übernehmen
+            results = reference_results
+
+        # Für andere Mindestsegmentlängen Bai-Perron-Analyse durchführen
+        else:
+            results, _ = bai_perron_analysis(
+                data, min_segment_length=min_segment_length
+            )
+
+        # Für jede Mindestsegmentlänge beide Auswahlkriterien untersuchen
+        for criterion in ("bic", "lwz"):
+            # Modell auswählen dass nach aktuellen Kriterium den kleinsten Wert besitzt
+            best_result = select_best_break_result(results, criterion)
+
+            # Ergebnis der Robustheitsprüfung hinzufügen
+            robustness_results.append(
+                {
+                    "min_segment_length": min_segment_length,
+                    "criterion": criterion.upper(),
+                    "break_count": best_result["break_count"],
+                    "break_dates": best_result["break_dates"],
+                    "bic": best_result["bic"],
+                    "lwz": best_result["lwz"],
+                }
+            )
+
+    return robustness_results
 
 
 def save_bai_perron_results(results, best_result):
@@ -294,6 +390,39 @@ def save_bai_perron_results(results, best_result):
 
     bai_perron_output.to_csv(
         TABLE_PATH / "tab_05_bai_perron.csv", index=False, float_format="%.2f"
+    )
+
+
+def save_bai_perron_robustness(robustness_results):
+    """Speichert Ergenisse der Robustheitsprüfung der Bruchzeitpunkte  als Tabelle"""
+
+    rows = []
+
+    # Jede ausgewählte Variante in eine Tabellenzeile umwandeln
+    for result in robustness_results:
+
+        formatted_dates = "; ".join(
+            date.strftime("%Y.%m") for date in result["break_dates"]
+        )
+        # Ergebnis der Zeile hinzufügen
+        rows.append(
+            {
+                "Mindestsegmentlänge": result["min_segment_length"],
+                "Kriterium": result["criterion"],
+                "Anzahl Brüche": result["break_count"],
+                "Bruchdatum": formatted_dates,
+                "BIC": result["bic"],
+                "LWZ": result["lwz"],
+            }
+        )
+
+    robustness_output = pd.DataFrame(rows)
+
+    # Tabelle speichern
+    robustness_output.to_csv(
+        TABLE_PATH / "tab_06_bai_perron_robustness.csv",
+        index=False,
+        float_format="%.2f",
     )
 
 
@@ -348,6 +477,14 @@ def main():
     # Bai-Perron-Analyse
     bai_perron_results, best_bai_perron = bai_perron_analysis(data)
     save_bai_perron_results(bai_perron_results, best_bai_perron)
+
+    # Robustheitsprüfung 12/24/26 Monate
+    # Auswahl nach BIC/LWZ
+    robustness_results = run_bai_perron_robustness(
+        data, reference_results=bai_perron_results
+    )
+
+    save_bai_perron_robustness(robustness_results)
 
     # grafische Darstellungen
     plot_structural_breaks(data, chow_result, best_bai_perron)
