@@ -1,4 +1,4 @@
-"""Statistische Vergleich der Prognosegenauigkeit der Prognosemodelle
+"""Statistischer Vergleich der Prognosegenauigkeit der Prognosemodelle
 
 Vorgehen:
 1. Rolling-Origin-Ergebnisse der Prognosemodelle laden
@@ -26,9 +26,8 @@ from scipy.stats import t
 from statsmodels.stats.multitest import multipletests
 
 # Dateipfade
-DATA_PATH = Path("data/processed/it_vacancies_monthly.csv")
 TABLE_PATH = Path("output/tables")
-INFERENCE_PATH = Path("output/tables/inference")
+INFERENCE_PATH = TABLE_PATH / "inference"
 
 # Prognosehorizonte
 HORIZONS = [1, 3, 12]
@@ -37,7 +36,7 @@ HORIZONS = [1, 3, 12]
 REFERENCE_MODEL = "seasonal_naive"
 
 # Modelle für Vergleich mit saisonalen Naive-Modell
-COMPARISON_MODEL = ["sarima", "prophet", "xgboost"]
+COMPARISON_MODELS = ["sarima", "prophet", "xgboost"]
 
 # Ergebnistabelle
 MODEL_NAMES = {
@@ -51,11 +50,11 @@ MODEL_NAMES = {
 SIGNIFICANCE_LEVEL = 0.05
 
 
-def load_forcecast(model, horizon):
+def load_forecast_errors(results_path, model, horizon):
     """Lädt Prognosefehler eines Modells für einen Prognosehorizont"""
 
     # Pfad zu Rolling-Origin-Ergebnissen
-    filepath = TABLE_PATH / model / f"rolling_origin{horizon}.csv"
+    filepath = results_path / model / f"rolling_origin_h{horizon}.csv"
 
     # Prüfen, ob Ergebnisdatei vorhanden
     if not filepath.exists():
@@ -78,10 +77,10 @@ def load_forcecast(model, horizon):
     results["Prognoseziel"] = pd.to_datetime(results["Prognoseziel"])
 
     # nur benötigte Spalten zurückgeben
-    return results["Prognoseziel", "Prognosefehler"]
+    return results[["Prognoseziel", "Prognosefehler"]]
 
 
-def align_forcecast_errors(reference_results, model_results):
+def align_forecast_errors(reference_results, model_results):
     """Stellt sicher, dass Prognosefehler derselben Zielmonate verglichen werden"""
 
     # Ergebnisse von Referenz- und Vergleichsmodell über gemeinsames Prognoseziel zusammenführen
@@ -89,12 +88,14 @@ def align_forcecast_errors(reference_results, model_results):
         model_results, on="Prognoseziel", how="inner", suffixes=("_reference", "_model")
     )
 
+    # Prognoseziele chronologisch sortieren
+    aligned_results = aligned_results.sort_values("Prognoseziel").reset_index(drop=True)
+
     # Prüfen, ob beide Modelle dieselben Prognosen haben
-    if len(
-        aligned_results != len(reference_results)
-        or len(aligned_results) != model_results
+    if len(aligned_results) != len(reference_results) or len(aligned_results) != len(
+        model_results
     ):
-        raise ValueError("Die modelle besitzen nicht dieselben Prognoseziele")
+        raise ValueError("Die Modelle besitzen nicht dieselben Prognoseziele")
 
     return aligned_results
 
@@ -203,3 +204,98 @@ def diebold_mariano_test(reference_errors, model_errors, horizon):
     }
 
 
+def run_dm_tests(results_path):
+    """Führt Diebold-Mariano-Tests für alle Prognosehorizonte durch"""
+
+    results = []
+
+    # Prognosehorizonte getrennt untersuchen
+    for horizon in HORIZONS:
+
+        # Prognosefehler des saisonalen Naive-Modells laden
+        reference_results = load_forecast_errors(results_path, REFERENCE_MODEL, horizon)
+
+        horizon_results = []
+
+        # SARIMA, Prophet und XGBoost mit Referenzmodell vergleichen
+        for model in COMPARISON_MODELS:
+
+            # Prognosefehler des Vergleichsmodells laden
+            model_results = load_forecast_errors(results_path, model, horizon)
+
+            # Nur Prognosefehler gleicher Zielmonate vergleichen
+            aligned_results = align_forecast_errors(reference_results, model_results)
+
+            # Diebold-Mariano-Test durchführen
+            dm_result = diebold_mariano_test(
+                reference_errors=aligned_results["Prognosefehler_reference"],
+                model_errors=aligned_results["Prognosefehler_model"],
+                horizon=horizon,
+            )
+
+            # Ergebnis des Modellvergleichs speichern
+            horizon_results.append(
+                {
+                    "Prognosehorizont": horizon,
+                    "Referenzmodell": MODEL_NAMES[REFERENCE_MODEL],
+                    "Vergleichsmodell": MODEL_NAMES[model],
+                    "Anzahl Prognosen": dm_result["n"],
+                    "Mittlere Verlustdifferenz": dm_result["mean_loss_differential"],
+                    "DM-Statistik": dm_result["dm_statistic"],
+                    "p-Wert": dm_result["p_value"],
+                }
+            )
+
+        # # p-Werte der drei Vergleiche innerhalb  Horizonts mit Holm-Verfahren korrigieren
+        p_values = [result["p-Wert"] for result in horizon_results]
+
+        # reject = Nullhypothese nach Korrektur verworfen/behalten
+        # adjusted_p_value = Holm-korrigierten p-Werte
+        # 2 weitere Rückgabewerte von multipletests nicht benötigt
+        reject, adjusted_p_values, _, _ = multipletests(
+            p_values, alpha=SIGNIFICANCE_LEVEL, method="holm"
+        )
+
+        # Korrigierte p-Werte und Signifikanz ergänzen
+        for result, adjusted_p_value, significant in zip(
+            horizon_results, adjusted_p_values, reject
+        ):
+            result["Holm-korrigierter p-Wert"] = adjusted_p_value
+            result["Signifikant (Holm)"] = "Ja" if significant else "Nein"
+
+        results.extend(horizon_results)
+
+    return pd.DataFrame(results)
+
+
+def save_dm_results(results, output_path, filename):
+    """Speichert Ergebnisse des Diebold-Mariano-Tests als Tabelle."""
+
+    # Ausgabeordner anlegen, falls noch nicht vorhanden
+    output_path.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    # Testergebnisse als CSV-Datei speichern
+    results.to_csv(
+        output_path / filename,
+        index=False,
+        float_format="%.6f",
+    )
+
+
+def main():
+
+    results = run_dm_tests(results_path=TABLE_PATH)
+
+    # Testergebnisse speichern
+    save_dm_results(
+        results,
+        INFERENCE_PATH,
+        "diebold_mariano_holm.csv",
+    )
+
+
+if __name__ == "__main__":
+    main()

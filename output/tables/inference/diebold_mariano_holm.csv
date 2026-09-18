@@ -1,0 +1,10 @@
+Prognosehorizont,Referenzmodell,Vergleichsmodell,Anzahl Prognosen,Mittlere Verlustdifferenz,DM-Statistik,p-Wert,Holm-korrigierter p-Wert,Signifikant (Holm)
+1,Saisonales Naive-Modell,SARIMA,60,-18163281.769548,-10.606858,0.000000,0.000000,Ja
+1,Saisonales Naive-Modell,Prophet,60,-3531768.310080,-3.357962,0.001380,0.001380,Ja
+1,Saisonales Naive-Modell,XGBoost,60,-17871427.734869,-10.550610,0.000000,0.000000,Ja
+3,Saisonales Naive-Modell,SARIMA,58,-17445759.630951,-5.886412,0.000000,0.000001,Ja
+3,Saisonales Naive-Modell,Prophet,58,2032265.739668,1.008310,0.317567,0.317567,Nein
+3,Saisonales Naive-Modell,XGBoost,58,-16501612.502853,-5.827415,0.000000,0.000001,Ja
+12,Saisonales Naive-Modell,SARIMA,49,-5451854.077064,-0.734752,0.466065,0.932130,Nein
+12,Saisonales Naive-Modell,Prophet,49,40703751.809913,2.332407,0.023920,0.071761,Nein
+12,Saisonales Naive-Modell,XGBoost,49,2642030.809288,0.429136,0.669744,0.932130,Nein
