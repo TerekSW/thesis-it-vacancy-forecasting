@@ -1,11 +1,18 @@
 """Statistische Vergleich der Prognosegenauigkeit der Prognosemodelle
 
 Vorgehen:
-1. Rolling-Origin-Ergebnisse laden
+1. Rolling-Origin-Ergebnisse der Prognosemodelle laden
 2. Prognosefehler anhand gleicher Prognoseziele ausrichten
-3. Modifizierten Diebold-Mariano-Test mit Harvey-Korrektur durchführen
-4. p-Wert je Prognosehorizont mit Holm-Verfahren korrigieren
-5. Ergebnisse speichern
+3. Verlustdifferenzen auf Basis quadrierter Prognosefehler berechnen
+4. Langfristige Varianz mit Bartlett-gewichteten Autokovarianzen schätzen
+5. Modifizierten Diebold-Mariano-Test mit Harvey-Korrektur durchführen
+6. p-Werte je Prognosehorizont mit dem Holm-Verfahren korrigieren
+7. Testergebnisse als Tabelle speichern
+
+Vergleiche:
+- SARIMA gegen saisonales Naive-Modell
+- Prophet gegen saisonales Naive-Modell
+- XGBoost gegen saisonales Naive-Modell
 
 Darstellungen:
 -Tabellen nach output/tables/inference
@@ -55,8 +62,7 @@ def load_forcecast(model, horizon):
         raise FileNotFoundError(f"Ergebnisdatei nicht gefunden: {filepath}")
 
     # Rolling-Origin-Ergebnisse laden
-    # Prognoseziel als Datumswert
-    results = pd.read_csv(filepath, parse_dates=["Prognoseziel"])
+    results = pd.read_csv(filepath)
 
     # benötigte Spalten prüfen
     required_columns = {"Prognoseziel", "Prognosefehler"}
@@ -67,14 +73,18 @@ def load_forcecast(model, horizon):
     if missing_columns:
         raise ValueError(f"Fehlende Spalten in {filepath}: {sorted(missing_columns)}")
 
+    # Prognoseziel nach erfolgreicher Spaltenprüfung
+    # in Datumswert umwandeln
+    results["Prognoseziel"] = pd.to_datetime(results["Prognoseziel"])
+
     # nur benötigte Spalten zurückgeben
     return results["Prognoseziel", "Prognosefehler"]
 
 
 def align_forcecast_errors(reference_results, model_results):
-    """Ordnet Prognosefehler beider Modelle nach demselben Prognoseziel zu"""
+    """Stellt sicher, dass Prognosefehler derselben Zielmonate verglichen werden"""
 
-    # Ergebnisse von Referenz- und Vergleichsmodell über jeweiliges Prognoseziel zusammenführen
+    # Ergebnisse von Referenz- und Vergleichsmodell über gemeinsames Prognoseziel zusammenführen
     aligned_results = reference_results.merge(
         model_results, on="Prognoseziel", how="inner", suffixes=("_reference", "_model")
     )
@@ -105,3 +115,91 @@ def calculate_autocovariance(values, lag):
 
     # Lag > 0 --> zeitlich verschobene Verlustdifferenzen miteinander vergleichen
     return np.sum(centered_values[lag:] * centered_values[:-lag]) / n
+
+
+def diebold_mariano_test(reference_errors, model_errors, horizon):
+    """Führt einen modifizierten Diebold-Mariano-Test mit Harvey-Korrektur durch"""
+
+    # Prognosefehler Referenzmodells in Array umwandeln
+    reference_errors = np.asarray(reference_errors, dtype=float)
+
+    # Prognosefehler Vergleichsmodells in Array umwandeln
+    model_errors = np.asarray(model_errors, dtype=float)
+
+    if len(reference_errors) != len(model_errors):
+        raise ValueError("Die Anzahl der Prognosefehler stimmt nicht überein")
+
+    # Anzahl der miteinander verglichenen Prognosen
+    n = len(reference_errors)
+
+    # Für die Berechnung werden mindestens zwei Beobachtungen benötigt
+    if n < 2:
+        raise ValueError(
+            "Für den Diebold-Mariano-Test werden mindestens zwei Prognosen benötigt"
+        )
+
+    # Verlustfunktion
+    # quadrierter Prognosefehler Vergleichsmodell - quadrierter Prognosefehler Referenzmodell
+    loss_differential = model_errors**2 - reference_errors**2
+
+    # Durchschnittliche Verlustdifferenz
+    mean_loss_differential = np.mean(loss_differential)
+
+    # Langfristige Varianz beginnen bei Autokovarianz Lag = 0
+    long_run_variance = calculate_autocovariance(loss_differential, lag=0)
+
+    # Bei Mehrschrittprognosen können die Verlustdifferenzen bis zu h - 1 Perioden zeitlich voneinander abhängig sein
+    for lag in range(1, horizon):
+
+        # Bartlett-Gewichtung
+        # Je weiter zwei Verlustdifferenzen zeitlich auseinanderliegen,
+        # desto geringer wird ihre Autokovarianz gewichtet
+        weight = 1 - lag / horizon
+
+        # Autokovarianz für den aktuellen zeitlichen Abstand berechnen
+        autocovariance = calculate_autocovariance(loss_differential, lag)
+
+        # Gewichtete Autokovarianz zur langfristigen Varianz addieren
+        long_run_variance += 2 * weight * autocovariance
+
+    # Durch Bartlett-Gewichtung sollte keine negativeVarianzschätzung auftreten
+    # als Absicherung
+    if long_run_variance <= 0:
+        raise ValueError("Langfristige Varianz der Verlustdifferenz ist nicht positiv")
+
+    # Standardfehler der mittleren Verlustdifferenz
+    standard_error = np.sqrt(long_run_variance / n)
+
+    # Diebold-Mariano-Teststatistik
+    dm_statistic = mean_loss_differential / standard_error
+
+    # Harvey-Korrektur für kleine Stichproben
+    # berücksichtigt  die Anzahl verfügbarer Prognosefehler und Prognosehorizont
+    correction_term = (n + 1 - 2 * horizon + (horizon * (horizon - 1)) / n) / n
+
+    # Prüfen, ob Korrekturterm gültig
+    if correction_term <= 0:
+        raise ValueError("Harvey-Korrekturfaktor ist nicht positiv")
+
+    # Korrekturfaktor berechnen
+    correction_factor = np.sqrt(correction_term)
+
+    # Ursprüngliche DM-Statistik mit Harvey-Korrekturfaktor anpassen
+    modified_dm_statistic = dm_statistic * correction_factor
+
+    # Zweiseitigen p-Wert anhand der t-Verteilung
+    # mit n - 1 Freiheitsgraden berechnen
+    p_value = 2 * t.sf(
+        np.abs(modified_dm_statistic),
+        df=n - 1,
+    )
+
+    # relevante Testergebnisse zurückgeben
+    return {
+        "n": n,
+        "mean_loss_differential": mean_loss_differential,
+        "dm_statistic": modified_dm_statistic,
+        "p_value": p_value,
+    }
+
+
