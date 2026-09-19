@@ -1,0 +1,4 @@
+Modell,Prognosehorizont,Beobachtungen,MAE,RMSE,MAPE (in %),Mean Error
+Prophet,1,24,600.7133,708.1574,4.2447,98.0780
+Prophet,3,22,893.4052,1060.4537,6.3000,198.3638
+Prophet,12,13,2062.8297,2334.4533,16.6735,1546.1229

@@ -1,0 +1,9 @@
+Modell,Parameter,Wert
+Prophet,Trend,linear
+Prophet,Jährliche Saisonalität,True
+Prophet,Wöchentliche Saisonalität,False
+Prophet,Tägliche Saisonalität,False
+Prophet,Saisonalitätsmodus,additive
+Prophet,Changepoints,Automatisch
+Prophet,Feiertage,Nein
+Prophet,Exogene Variablen,Nein

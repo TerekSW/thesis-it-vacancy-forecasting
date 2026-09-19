@@ -1,0 +1,18 @@
+Modell,Parameter,Wert
+XGBoost,Lags,"[1, 2, 3, 6, 12]"
+XGBoost,Gleitender Mittelwert,3 Monate
+XGBoost,Monatsdummies,11
+XGBoost,Suchverfahren,Random Search
+XGBoost,Random-Search-Iterationen,50
+XGBoost,Time-Series-Splits,3
+XGBoost,Validierungsgröße,6
+XGBoost,Auswahlkriterium,MSE
+XGBoost,Random State,42
+XGBoost,Mehrschrittstrategie,Rekursiv
+XGBoost,Zusätzliche Lag-Historie,Januar bis Dezember 2020
+XGBoost,n_estimators,"[100, 200, 300, 500]"
+XGBoost,max_depth,"[2, 3, 4, 5]"
+XGBoost,learning_rate,"[0.01, 0.05, 0.1, 0.2]"
+XGBoost,subsample,"[0.7, 0.8, 0.9, 1.0]"
+XGBoost,colsample_bytree,"[0.7, 0.8, 0.9, 1.0]"
+XGBoost,min_child_weight,"[1, 3, 5]"

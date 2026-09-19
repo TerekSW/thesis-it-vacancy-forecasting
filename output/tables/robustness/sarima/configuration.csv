@@ -1,0 +1,14 @@
+Modell,Parameter,Wert
+SARIMA,p,2
+SARIMA,d,0
+SARIMA,q,1
+SARIMA,P,1
+SARIMA,D,0
+SARIMA,Q,0
+SARIMA,Saisonlänge,12
+SARIMA,Konstantenterm,Ja
+SARIMA,Optimierungsverfahren,Nelder-Mead
+SARIMA,AIC,552.3102935055335
+SARIMA,Ljung-Box-Statistik,3.4664278316261465
+SARIMA,Ljung-Box-p-Wert,0.9017795079422237
+SARIMA,Bewertung,Keine signifikante verbleibende Autokorrelation
