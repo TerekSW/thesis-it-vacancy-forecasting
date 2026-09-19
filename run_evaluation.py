@@ -1,6 +1,7 @@
 """Führt die Hauptanalyse der Prognosemodelle aus"""
 
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -125,8 +126,13 @@ def configure_sarima(vacancies):
     # Initiales Trainingsfenster (60 Beobachtungen)
     initial_train = vacancies.iloc[:INITIAL_TRAINING_SIZE]
 
+    # Dauer der SARIMA-Spezifikationssuche messen
+    search_start = perf_counter()
+
     # SARIMA-Spezifikation mit niedrigstem AIC
     fitted_model, order, seasonal_order = select_sarima_specification(initial_train)
+
+    specification_search_time = perf_counter() - search_start
 
     # Residuen des ausgewählten Modells untersuchen
     ljung_box_result = ljung_box_test(fitted_model, order, seasonal_order)
@@ -144,7 +150,10 @@ def configure_sarima(vacancies):
             "Q": seasonal_order[2],
             "Saisonlänge": seasonal_order[3],
             "Konstantenterm": "Ja",
+            "Optimierungsverfahren": "Nelder-Mead",
+            "Maximale Iterationen": 10000,
             "AIC": fitted_model.aic,
+            "Dauer Spezifikationssuche (s)": round(specification_search_time, 3),
             "Ljung-Box-Statistik": ljung_box_result["statistic"],
             "Ljung-Box-p-Wert": ljung_box_result["p_value"],
             "Bewertung": ljung_box_result["evaluation"],
@@ -292,13 +301,13 @@ def main():
             "min_child_weight": str(PARAMETER_DISTRIBUTIONS["min_child_weight"]),
         },
     )
-    
+
     # XGBoost zu Prognosemodellen hinzufügen
     MODELS["xgboost"] = {
         "name": "XGBoost",
         "forecast_function": forecast_xgboost,
     }
-    
+
     # Alle Prognosemodelle evaluieren
     for model_key, model in MODELS.items():
 
