@@ -441,3 +441,75 @@ def get_ranking(metrics, horizon, metric):
 
     # Kurze Modellnamen in Rangfolge zurückgeben
     return [MODEL_SHORT_NAMES[model_key] for model_key in data["model_key"]]
+
+
+def create_robustness_ranking(main_metrics, robustness_metrics):
+    """Vergleicht die Rangfolgen von Haupt- und Robustheitsanalyse."""
+
+    rows = []
+
+    # MAE, RMSE und MAPE gemeinsam betrachten,
+    ranking_metrics = {"MAE": "MAE", "RMSE": "RMSE", "MAPE": "MAPE (in %)"}
+
+    # Für jede Kennzahl und jeden Horizont eine Tabellenzeile erzeugen
+    for (
+        metric_name,
+        metric_column,
+    ) in ranking_metrics.items():
+
+        for horizon in HORIZONS:
+
+            # Rangfolge der Hauptanalyse
+            main_ranking = get_ranking(main_metrics, horizon, metric_column)
+
+            # Rangfolge der Robustheitsanalyse
+            robustness_ranking = get_ranking(robustness_metrics, horizon, metric_column)
+
+            # Rangfolge als kompakte Zeichenfolge darstellen
+            rows.append(
+                {
+                    "Kennzahl": metric_name,
+                    "Horizont": f"h={horizon}",
+                    "Rangfolge Hauptanalyse": " - ".join(main_ranking),
+                    "Rangfolge Robustheitsanalyse": " - ".join(robustness_ranking),
+                }
+            )
+
+    save_table(
+        pd.DataFrame(rows),
+        "table_5_3_robustness_ranking.csv",
+    )
+
+
+def create_robustness_appendix(robustness_metrics):
+    """Speichert vollständigen Robustheitskennzahlen"""
+
+    # Für Anhang die absoluten Fehlerwerte beibehalten
+    table = robustness_metrics[
+        [
+            "Modell",
+            "Prognosehorizont",
+            "MAE",
+            "RMSE",
+            "MAPE (in %)",
+            "Mean Error",
+        ]
+    ].copy()
+
+    # MAE, RMSE und Mean Error auf ganze Stellen runden
+    for column in [
+        "MAE",
+        "RMSE",
+        "Mean Error",
+    ]:
+        table[column] = table[column].round().astype(int)
+
+    # MAPE mit einer Nachkommastelle darstellen
+    table["MAPE (in %)"] = table["MAPE (in %)"].round(1)
+
+    save_table(
+        table,
+        "appendix_robustness_metrics.csv",
+    )
+
+
