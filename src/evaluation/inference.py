@@ -28,6 +28,8 @@ from statsmodels.stats.multitest import multipletests
 # Dateipfade
 TABLE_PATH = Path("output/tables")
 INFERENCE_PATH = TABLE_PATH / "inference"
+ROBUSTNESS_PATH = TABLE_PATH / "robustness"
+
 
 # Prognosehorizonte
 HORIZONS = [1, 3, 12]
@@ -287,15 +289,23 @@ def save_dm_results(results, output_path, filename):
 
 def main():
 
-    results = run_dm_tests(results_path=TABLE_PATH)
+    main_results = run_dm_tests(results_path=TABLE_PATH)
 
     # Testergebnisse speichern
     save_dm_results(
-        results,
+        main_results,
         INFERENCE_PATH,
         "diebold_mariano_holm.csv",
     )
 
+    # Diebold-Mariano-Tests der Robustheitsanalyse
+    robustness_results = run_dm_tests(results_path=ROBUSTNESS_PATH)
+
+    save_dm_results(
+        robustness_results,
+        INFERENCE_PATH,
+        "diebold_mariano_holm_robustness.csv",
+    )
 
 if __name__ == "__main__":
     main()
