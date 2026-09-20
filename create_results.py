@@ -78,6 +78,13 @@ def format_p_value(value):
     return f"{value:.3f}".replace(".", ",")
 
 
+def format_runtime(value):
+    """Formatiert Laufzeiten mit deutschem Dezimaltrennzeichen."""
+
+    # Drei Nachkommastellen, da Laufzeiten teilweise sehr klein sind
+    return f"{value:.3f}".replace(".", ",")
+
+
 def load_metrics(path):
     """Lädt Fehlermaße aller Modelle"""
 
@@ -91,7 +98,7 @@ def load_metrics(path):
         # Sicherstellen, dass alle vorgesehenen Horizonte enthalten sind
         horizons = set(table["Prognosehorizont"].astype(int))
 
-        if horizons != set(HORIZONS):
+        if horizons != set(HORIZONS) or len(table) != len(HORIZONS):
             raise ValueError(f"Fehlende Prognosehorizonte {MODEL_NAMES[model_key]}")
 
         # Technischen Modellschlüssel und lesbaren Namen ergänzen
@@ -170,31 +177,31 @@ def create_mae_figure(metrics):
         values = [model_metrics.loc[horizon, "MAE"] for horizon in HORIZONS]
 
         # Balken der vier Modelle innerhalb eines Horizonts nebeneinander setzen
-        offset = index - (len(MODELS) - 1 / 2) * width
+        offset = (index - (len(MODELS) - 1) / 2) * width
 
         ax.bar(
             positions + offset, values, width=width, label=MODEL_SHORT_NAMES[model_key]
         )
 
-        # Achsen beschriften
-        ax.set_xlabel("Prognosehorizont")
-        ax.set_ylabel("MAE")
+    # Achsen beschriften
+    ax.set_xlabel("Prognosehorizont")
+    ax.set_ylabel("MAE")
 
-        # Horizontbezeichnungen auf der x-Achse setzen
-        ax.set_xticks(positions)
-        ax.set_xticklabels([f"h = {horizon}" for horizon in HORIZONS])
+    # Horizontbezeichnungen auf der x-Achse setzen
+    ax.set_xticks(positions)
+    ax.set_xticklabels([f"h = {horizon}" for horizon in HORIZONS])
 
-        # Gitternetz
-        ax.grid(axis="y", alpha=0.3)
+    # Gitternetz
+    ax.grid(axis="y", alpha=0.3)
 
-        # Gitternetz hinter die Balken legen
-        ax.set_axisbelow(True)
+    # Gitternetz hinter die Balken legen
+    ax.set_axisbelow(True)
 
-        # Legende der vier Modelle
-        ax.legend()
+    # Legende der vier Modelle
+    ax.legend()
 
-        # Abbildung speichern
-        save_figure(fig, "figure_5_1_mae_by_horizon.png")
+    # Abbildung speichern
+    save_figure(fig, "figure_5_1_mae_by_horizon.png")
 
 
 def create_dm_table():
@@ -217,7 +224,7 @@ def create_dm_table():
     ].copy()
 
     # Referenz- und Vergleichsmodell in einer Spalte zusammenfassen
-    table["Vergleich"] = table["Vergleichsmodell"] + "vs. " + table["Referenzmodell"]
+    table["Vergleich"] = table["Vergleichsmodell"] + " vs. " + table["Referenzmodell"]
 
     # DM-Statistik auf drei Nachkommastellen runden
     table["DM-Statistik"] = table["DM-Statistik"].round(3)
@@ -225,7 +232,7 @@ def create_dm_table():
     # p-Werte für die Darstellung formatieren
     table["p-Wert"] = table["p-Wert"].map(format_p_value)
 
-    table["Hold-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
+    table["Holm-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
         format_p_value
     )
 
@@ -310,7 +317,7 @@ def get_errors(horizon):
         results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
 
         # Nur Prognosefehler als NumPy-Array übernehmen
-        errors.append(results["Prognosefehler"].to.numpy())
+        errors.append(results["Prognosefehler"].to_numpy())
 
     return errors
 
@@ -385,7 +392,7 @@ def get_ranking(metrics, horizon, metric):
     data = metrics[metrics["Prognosehorizont"] == horizon]
 
     # Kleine Fehlerwerte entsprechen besseren Rangposition
-    data = data.sort_values(metrics)
+    data = data.sort_values(metric)
 
     # Kurze Modellnamen in Rangfolge zurückgeben
     return [MODEL_SHORT_NAMES[model_key] for model_key in data["model_key"]]
@@ -519,3 +526,138 @@ def get_sarima_search_time():
     # Wert in numerischen Datentyp umwandeln
     return float(str(value.iloc[0]).replace(",", "."))
 
+
+def create_effort_table():
+    """Erstellt den Vergleich des Modellierungsaufwands"""
+
+    # Mittlere Rolling-Origin-Laufzeiten aller Modelle berechnen
+    runtimes = {}
+
+    # Alle Prognosemodelle durchlaufen
+    for model_key in MODELS:
+
+        # Für jedes Modell ein eigenes Dictionary anlegen
+        runtimes[model_key] = {}
+
+        # Alle Prognosehorizonte durchlaufen
+        for horizon in HORIZONS:
+
+            # Mittlere Laufzeit des Modells für den jeweiligen Horizont berechnen
+            runtimes[model_key][horizon] = mean_runtime(model_key, horizon)
+    # Kriterien als Zeilen und Modelle als Spalten darstellen.
+    # Dadurch bleibt die Tabelle im Hochformat besser lesbar.
+    table = pd.DataFrame(
+        {
+            "Kriterium": [
+                "Mittlere Laufzeit h=1 (s)",
+                "Mittlere Laufzeit h=3 (s)",
+                "Mittlere Laufzeit h=12 (s)",
+                "Spezifikationssuche (s)",
+                "Modellsuche / Optimierung",
+                "Optimierungshäufigkeit",
+                "Modellstruktur / Merkmale",
+                "Nachvollziehbarkeit",
+            ],
+            "Naiv": [
+                format_runtime(runtimes["seasonal_naive"][1]),
+                format_runtime(runtimes["seasonal_naive"][3]),
+                format_runtime(runtimes["seasonal_naive"][12]),
+                "-",
+                "Keine",
+                "Keine",
+                "Vorjahreswert",
+                "Direkt aus Vorjahreswert ableitbar",
+            ],
+            "SARIMA": [
+                format_runtime(runtimes["sarima"][1]),
+                format_runtime(runtimes["sarima"][3]),
+                format_runtime(runtimes["sarima"][12]),
+                # Einmalige Rastersuche über 64 SARIMA-Spezifikationen
+                format_runtime(get_sarima_search_time()),
+                "64 Spezifikationen nach AIC",
+                "Auswahl einmalig, Schätzung je Iteration",
+                "AR-, MA- und saisonale Komponenten",
+                "Modellparameter explizit definiert",
+            ],
+            "Prophet": [
+                format_runtime(runtimes["prophet"][1]),
+                format_runtime(runtimes["prophet"][3]),
+                format_runtime(runtimes["prophet"][12]),
+                "-",
+                "Keine separate Hyperparametersuche",
+                "Schätzung je Iteration",
+                "Trend, Changepoints und Saisonalität",
+                "Trend- und Saisonkomponenten getrennt",
+            ],
+            "XGBoost": [
+                format_runtime(runtimes["xgboost"][1]),
+                format_runtime(runtimes["xgboost"][3]),
+                format_runtime(runtimes["xgboost"][12]),
+                "-",
+                "50 Hyperparameterkombinationen",
+                "Random Search je Iteration",
+                "17 Merkmale",
+                "Vorhersage durch Baumensemble",
+            ],
+        }
+    )
+
+    save_table(table, "table_5_4_model_effort.csv")
+
+
+def create_configuration_appendix():
+    """Führt die Modellkonfigurationen der Hauptanalyse zusammen."""
+
+    tables = []
+
+    # configuration.csv jedes Modells laden
+    for model_key in MODELS:
+
+        table = pd.read_csv(TABLE_PATH / model_key / "configuration.csv")
+
+        tables.append(table)
+
+    # Alle Modellkonfigurationen in gemeinsamer Tabelle speichern
+    save_table(
+        pd.concat(
+            tables,
+            ignore_index=True,
+        ),
+        "appendix_model_configurations.csv",
+    )
+
+
+def main():
+
+    # Fehlermaße der Hauptanalyse laden
+    main_metrics = load_metrics(TABLE_PATH)
+
+    # Fehlermaße der Robustheitsanalyse laden
+    robustness_metrics = load_metrics(ROBUSTNESS_PATH)
+
+    # Ergebnisse zur Prognosegüte erstellen
+    create_accuracy_table(main_metrics)
+    create_mae_figure(main_metrics)
+    create_dm_table(main_metrics)
+
+    # Prognoseverläufe für h=1 und h=12 erstellen
+    create_forecast_figure(1)
+    create_forecast_figure(12)
+
+    # Fehlerverteilungen für h=1 und h=12 erstellen
+    create_error_figure()
+
+    # Rangfolgen von Haupt- und Robustheitsanalyse vergleichen
+    create_robustness_ranking(
+        main_metrics,
+        robustness_metrics,
+    )
+
+    # Modellierungsaufwand vergleichen
+    create_effort_table()
+
+    # Ergänzende Ergebnisse für den Anhang erstellen
+    create_error_h3_appendix()
+    create_robustness_appendix(robustness_metrics)
+    create_robustness_dm_appendix()
+    create_configuration_appendix()
