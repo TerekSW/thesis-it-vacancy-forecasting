@@ -24,7 +24,7 @@ OUTPUT_TABLE_PATH = TABLE_PATH / "chapter5"
 OUTPUT_FIGURE_PATH = Path("output/figures/chapter5")
 
 DM_FILE = INFERENCE_PATH / "diebold_mariano_holm.csv"
-DM_ROBUSTNESS_FILE = INFERENCE_PATH / "diebold_mariano_holm_robustheit.csv"
+DM_ROBUSTNESS_FILE = INFERENCE_PATH / "diebold_mariano_holm_robustness.csv"
 
 # Modelle und Prognosehorizonte
 MODELS = ["seasonal_naive", "sarima", "prophet", "xgboost"]
@@ -34,14 +34,14 @@ MODEL_NAMES = {
     "seasonal_naive": "Saisonales Naive-Modell",
     "sarima": "SARIMA",
     "prophet": "Prophet",
-    "xgboost": "XGBoost"
+    "xgboost": "XGBoost",
 }
 
 MODEL_SHORT_NAMES = {
     "seasonal_naive": "Naiv",
     "sarima": "SARIMA",
     "prophet": "Prophet",
-    "xgboost": "XGBoost"
+    "xgboost": "XGBoost",
 }
 
 FIGSIZE = (10, 5)
@@ -134,33 +134,18 @@ def create_accuracy_table(metrics):
             values = model_metrics[model_metrics["Prognosehorizont"] == horizon].iloc[0]
 
             # Für die Darstellung auf eine Nachkommastelle runden
-            row[f"MAE h={horizon}"] = round(
-                values["MAE"],
-                1
-            )
+            row[f"MAE h={horizon}"] = round(values["MAE"], 1)
 
-            row[f"RMSE h={horizon}"] = round(
-                values["RMSE"],
-                1
-            )
+            row[f"RMSE h={horizon}"] = round(values["RMSE"], 1)
 
-            row[f"MAPE h={horizon} (%)"] = round(
-                values["MAPE (in %)"],
-                1
-            )
+            row[f"MAPE h={horizon} (%)"] = round(values["MAPE (in %)"], 1)
 
-            row[f"Mean Error h={horizon}"] = round(
-                values["Mean Error"],
-                1
-            )
+            row[f"Mean Error h={horizon}"] = round(values["Mean Error"], 1)
 
         rows.append(row)
 
     # Tabelle speichern
-    save_table(
-        pd.DataFrame(rows),
-        "table_5_1_forecast_accuracy.csv"
-    )
+    save_table(pd.DataFrame(rows), "table_5_1_forecast_accuracy.csv")
 
 
 def create_mae_figure(metrics):
@@ -209,10 +194,7 @@ def create_mae_figure(metrics):
         ax.legend()
 
         # Abbildung speichern
-        save_figure(
-            fig,
-            "figure_5_1_mae_by_horizon.png"
-        )
+        save_figure(fig, "figure_5_1_mae_by_horizon.png")
 
 
 def create_dm_table():
@@ -230,7 +212,7 @@ def create_dm_table():
             "DM-Statistik",
             "p-Wert",
             "Holm-korrigierter p-Wert",
-            "Signifikant (Holm)"
+            "Signifikant (Holm)",
         ]
     ].copy()
 
@@ -255,7 +237,7 @@ def create_dm_table():
             "DM-Statistik",
             "p-Wert",
             "Holm-korrigierter p-Wert",
-            "Signifikant (Holm)"
+            "Signifikant (Holm)",
         ]
     ]
 
@@ -275,12 +257,9 @@ def create_forecast_figure(horizon):
         results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
 
         # Nur Prognoseziel und Prognosewert übernehmen
-        forecasts = results[
-            [
-                "Prognoseziel",
-                "Prognose"
-            ]
-        ].rename(columns={"Prognose": MODEL_SHORT_NAMES[model_key]})
+        forecasts = results[["Prognoseziel", "Prognose"]].rename(
+            columns={"Prognose": MODEL_SHORT_NAMES[model_key]}
+        )
 
         # Prognosen über das Prognoseziel mit den tatsächlichen Werten verbinden
         data = data.merge(forecasts, on="Prognoseziel")
@@ -292,7 +271,7 @@ def create_forecast_figure(horizon):
         data["Prognoseziel"],
         data["Tatsächlicher Wert"],
         label="Tatsächlicher Wert",
-        linewidth=2
+        linewidth=2,
     )
 
     # Prognoseverläufe der vier Modelle ergänzen
@@ -301,7 +280,7 @@ def create_forecast_figure(horizon):
         ax.plot(
             data["Prognoseziel"],
             data[MODEL_SHORT_NAMES[model_key]],
-            label=MODEL_SHORT_NAMES[model_key]
+            label=MODEL_SHORT_NAMES[model_key],
         )
 
     # Achsen beschriften
@@ -317,10 +296,7 @@ def create_forecast_figure(horizon):
     ax.grid(alpha=0.3)
     ax.legend()
 
-    save_figure(
-        fig,
-        f"figure_5_2_forecasts_h{horizon}.png"
-    )
+    save_figure(fig, f"figure_5_2_forecasts_h{horizon}.png")
 
 
 def get_errors(horizon):
@@ -361,11 +337,7 @@ def create_error_figure():
         # Nulllinie:
         # positive Fehler = Unterschätzung
         # negative Fehler = Überschätzung
-        ax.axhline(
-            0,
-            linestyle="--",
-            linewidth=1
-        )
+        ax.axhline(0, linestyle="--", linewidth=1)
 
         # Nur Panelbezeichnung, kein allgemeiner Abbildungstitel
         ax.set_title(f"h = {horizon}")
@@ -375,15 +347,9 @@ def create_error_figure():
         ax.set_ylabel("Prognosefehler")
 
         # Gitternetz
-        ax.grid(
-            axis="y",
-            alpha=0.3
-        )
+        ax.grid(axis="y", alpha=0.3)
 
-    save_figure(
-        fig,
-        "figure_5_3_error_distribution.png"
-    )
+    save_figure(fig, "figure_5_3_error_distribution.png")
 
 
 def create_error_h3_appendix():
@@ -392,42 +358,24 @@ def create_error_h3_appendix():
     fig, ax = plt.subplots(figsize=FIGSIZE)
 
     # Fehlerverteilungen aller Modelle für h=3 darstellen
-    ax.boxplot(
-        get_errors(3),
-        showmeans=True
-    )
+    ax.boxplot(get_errors(3), showmeans=True)
 
     # Modellpositionen auf der x-Achse
-    ax.set_xticks(
-        range(
-            1,
-            len(MODELS) + 1
-        )
-    )
+    ax.set_xticks(range(1, len(MODELS) + 1))
 
     ax.set_xticklabels([MODEL_SHORT_NAMES[model_key] for model_key in MODELS])
 
     # Nulllinie zur Unterscheidung von Über- und Unterschätzung
-    ax.axhline(
-        0,
-        linestyle="--",
-        linewidth=1
-    )
+    ax.axhline(0, linestyle="--", linewidth=1)
 
     # Achsen beschriften
     ax.set_xlabel("Modell")
     ax.set_ylabel("Prognosefehler")
 
     # Gitternetz
-    ax.grid(
-        axis="y",
-        alpha=0.3
-    )
+    ax.grid(axis="y", alpha=0.3)
 
-    save_figure(
-        fig,
-        "appendix_error_distribution_h3.png"
-    )
+    save_figure(fig, "appendix_error_distribution_h3.png")
 
 
 def get_ranking(metrics, horizon, metric):
@@ -471,14 +419,11 @@ def create_robustness_ranking(main_metrics, robustness_metrics):
                     "Kennzahl": metric_name,
                     "Horizont": f"h={horizon}",
                     "Rangfolge Hauptanalyse": " - ".join(main_ranking),
-                    "Rangfolge Robustheitsanalyse": " - ".join(robustness_ranking)
+                    "Rangfolge Robustheitsanalyse": " - ".join(robustness_ranking),
                 }
             )
 
-    save_table(
-        pd.DataFrame(rows),
-        "table_5_3_robustness_ranking.csv"
-    )
+    save_table(pd.DataFrame(rows), "table_5_3_robustness_ranking.csv")
 
 
 def create_robustness_appendix(robustness_metrics):
@@ -486,30 +431,91 @@ def create_robustness_appendix(robustness_metrics):
 
     # Für Anhang die absoluten Fehlerwerte beibehalten
     table = robustness_metrics[
-        [
-            "Modell",
-            "Prognosehorizont",
-            "MAE",
-            "RMSE",
-            "MAPE (in %)",
-            "Mean Error"
-        ]
+        ["Modell", "Prognosehorizont", "MAE", "RMSE", "MAPE (in %)", "Mean Error"]
     ].copy()
 
     # MAE, RMSE und Mean Error auf ganze Stellen runden
-    for column in [
-        "MAE",
-        "RMSE",
-        "Mean Error"
-    ]:
+    for column in ["MAE", "RMSE", "Mean Error"]:
         table[column] = table[column].round().astype(int)
 
     # MAPE mit einer Nachkommastelle darstellen
     table["MAPE (in %)"] = table["MAPE (in %)"].round(1)
 
-    save_table(
-        table,
-        "appendix_robustness_metrics.csv"
+    save_table(table, "appendix_robustness_metrics.csv")
+
+
+def create_robustness_dm_appendix():
+    """Speichert die DM-Ergebnisse der Robustheitsanalyse"""
+
+    results = pd.read_csv(DM_ROBUSTNESS_FILE)
+
+    # Relevante Testergebnisse auswählen
+    table = results[
+        [
+            "Prognosehorizont",
+            "Referenzmodell",
+            "Vergleichsmodell",
+            "DM-Statistik",
+            "p-Wert",
+            "Holm-korrigierter p-Wert",
+            "Signifikant (Holm)",
+        ]
+    ].copy()
+
+    # Modellvergleich zusammenfassen
+    table["Vergleich"] = table["Vergleichsmodell"] + " vs. " + table["Referenzmodell"]
+
+    # Teststatistik und p-Werte formatieren
+    table["DM-Statistik"] = table["DM-Statistik"].round(3)
+
+    table["p-Wert"] = table["p-Wert"].map(format_p_value)
+
+    table["Holm-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
+        format_p_value
     )
 
+    # endgültig benötigten Tabellenspalten behalten
+    table = table[
+        [
+            "Prognosehorizont",
+            "Vergleich",
+            "DM-Statistik",
+            "p-Wert",
+            "Holm-korrigierter p-Wert",
+            "Signifikant (Holm)",
+        ]
+    ]
+
+    save_table(
+        table,
+        "appendix_diebold_mariano_robustness.csv",
+    )
+
+
+def mean_runtime(model_key, horizon):
+    """Berechnet die mittlere Laufzeit je Rolling-Origin-Iteration"""
+
+    results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
+
+    # Durchschnitt über alle Rolling-Origin-Iterationen
+    return results["Gesamtlaufzeit (Sekunden)"].mean()
+
+
+def get_sarima_search_time():
+    """Liest die Dauer der SARIMA-Spezifikationssuche"""
+
+    # Gespeicherte SARIMA-Konfiguration der Hauptanalyse einlesen
+    configuration = pd.read_csv(TABLE_PATH / "sarima" / "configuration.csv")
+
+    # Dauer der einmaligen Rastersuche auswählen
+    value = configuration.loc[
+        configuration["Parameter"] == "Dauer Spezifikationssuche (s)", "Wert"
+    ]
+
+    # Fehlende Laufzeitmessung abfangen
+    if value.empty:
+        raise ValueError("Dauer der SARIMA-Spezifikationssuche fehlt")
+
+    # Wert in numerischen Datentyp umwandeln
+    return float(str(value.iloc[0]).replace(",", "."))
 
