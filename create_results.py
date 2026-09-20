@@ -205,7 +205,7 @@ def create_mae_figure(metrics):
         # Gitternetz hinter die Balken legen
         ax.set_axisbelow(True)
 
-        # Legende der vier Modelle 
+        # Legende der vier Modelle
         ax.legend()
 
         # Abbildung speichern
@@ -213,3 +213,231 @@ def create_mae_figure(metrics):
             fig,
             "figure_5_1_mae_by_horizon.png",
         )
+
+
+def create_dm_table():
+    """Erstellt Tabelle für Ergebnisse des Diebold-Mariano-Tests"""
+
+    # berechnete Testergebnisse laden
+    results = pd.read_csv(DM_FILE)
+
+    # relevanten Spalten auswählen
+    table = results[
+        [
+            "Prognosehorizont",
+            "Referenzmodell",
+            "Vergleichsmodell",
+            "DM-Statistik",
+            "p-Wert",
+            "Holm-korrigierter p-Wert",
+            "Signifikant (Holm)",
+        ]
+    ].copy()
+
+    # Referenz- und Vergleichsmodell in einer Spalte zusammenfassen
+    table["Vergleich"] = table["Vergleichsmodell"] + "vs. " + table["Referenzmodell"]
+
+    # DM-Statistik auf drei Nachkommastellen runden
+    table["DM-Statistik"] = table["DM-Statistik"].round(3)
+
+    # p-Werte für die Darstellung formatieren
+    table["p-Wert"] = table["p-Wert"].map(format_p_value)
+
+    table["Hold-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
+        format_p_value
+    )
+
+    # endgültig benötigten Tabellenspalten behalten
+    table = table[
+        [
+            "Prognosehorizont",
+            "Vergleich",
+            "DM-Statistik",
+            "p-Wert",
+            "Holm-korrigierter p-Wert",
+            "Signifikant (Holm)",
+        ]
+    ]
+
+    save_table(table, "table_5_2_diebold_mariano.csv")
+
+
+def create_forecast_figure(horizon):
+    """Vergleicht tatsächliche Werte und Prognose aller Modelle"""
+
+    # Tatsächliche Werte einmalig aus ersten Modelllauf übernehmen
+    first_results = load_rolling_origin_results(TABLE_PATH, MODELS[0], horizon)
+
+    data = first_results[["Prognoseziel", "Tatsächlicher Wert"]].copy()
+
+    # Prognosen aller Modelle anhand des Prognoseziels zusammenführen
+    for model_key in MODELS:
+        results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
+
+        # Nur Prognoseziel und Prognosewert übernehmen
+        forecasts = results[
+            [
+                "Prognoseziel",
+                "Prognose",
+            ]
+        ].rename(columns={"Prognose": MODEL_SHORT_NAMES[model_key]})
+
+        # Prognosen über das Prognoseziel mit den tatsächlichen Werten verbinden
+        data = data.merge(forecasts, on="Prognoseziel")
+
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    # Tatsächlichen Verlauf stärker hervorheben
+    ax.plot(
+        data["Prognoseziel"],
+        data["Tatsächlicher Wert"],
+        label="Tatsächlicher Wert",
+        linewidth=2,
+    )
+
+    # Prognoseverläufe der vier Modelle ergänzen
+    for model_key in MODELS:
+
+        ax.plot(
+            data["Prognoseziel"],
+            data[MODEL_SHORT_NAMES[model_key]],
+            label=MODEL_SHORT_NAMES[model_key],
+        )
+
+    # Achsen beschriften
+    ax.set_xlabel("Prognoseziel")
+    ax.set_ylabel("Bestand gemeldeter Arbeitsstellen")
+
+    # Auf x-Achse nur Jahreszahlen anzeigen
+    ax.xaxis.set_major_locator(mdates.YearLocator())
+
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+
+    # Gitternetz und Legende ergänzen
+    ax.grid(alpha=0.3)
+    ax.legend()
+
+    save_figure(
+        fig,
+        f"figure_5_2_forecasts_h{horizon}.png",
+    )
+
+
+def get_errors(horizon):
+    """Lädt Prognosefehler aller Modelle für einen Horizont"""
+
+    errors = []
+
+    for model_key in MODELS:
+
+        # Rolling-Origin-Ergebnisse des jeweiligen Modells laden
+        results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
+
+        # Nur Prognosefehler als NumPy-Array übernehmen
+        errors.append(results["Prognosefehler"].to.numpy())
+
+    return errors
+
+
+def create_error_figure():
+    """Erstellt Boxplots der Prognosefehler für h=1 und h=12"""
+
+    # Kurz- und Langfristhorizont in einer gemeinsamen Abbildung darstellen
+    # Unterschiedliche y-Achsen verwenden, da sich die Fehlergrößen stark unterscheiden
+    fig, axes = plt.subplots(1, 2, figsize=FIGSIZE, sharey=False)
+
+    # h=1 und h=12 jeweils in eigenen Panel darstellen
+    for ax, horizon in zip(axes, [1, 12]):
+
+        # Fehlerverteilungen vier Modelle darstellen
+        ax.boxplot(get_errors(horizon), showmeans=True)
+
+        # Positionen der vier Modelle auf der x-Achse setzen
+        ax.set_xticks(range(1, len(MODELS) + 1))
+
+        # Kurze Modellnamen als Beschriftung verwenden
+        ax.set_xticklabels([MODEL_SHORT_NAMES[model_key] for model_key in MODELS])
+
+        # Nulllinie:
+        # positive Fehler = Unterschätzung
+        # negative Fehler = Überschätzung
+        ax.axhline(
+            0,
+            linestyle="--",
+            linewidth=1,
+        )
+
+        # Nur Panelbezeichnung, kein allgemeiner Abbildungstitel
+        ax.set_title(f"h = {horizon}")
+
+        # Achsen beschriften
+        ax.set_xlabel("Modell")
+        ax.set_ylabel("Prognosefehler")
+
+        # Gitternetz
+        ax.grid(
+            axis="y",
+            alpha=0.3,
+        )
+
+    save_figure(
+        fig,
+        "figure_5_3_error_distribution.png",
+    )
+
+
+def create_error_h3_appendix():
+    """Erstellt den Boxplot für h=3 für den Anhang"""
+
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    # Fehlerverteilungen aller Modelle für h=3 darstellen
+    ax.boxplot(
+        get_errors(3),
+        showmeans=True,
+    )
+
+    # Modellpositionen auf der x-Achse
+    ax.set_xticks(
+        range(
+            1,
+            len(MODELS) + 1,
+        )
+    )
+
+    ax.set_xticklabels([MODEL_SHORT_NAMES[model_key] for model_key in MODELS])
+
+    # Nulllinie zur Unterscheidung von Über- und Unterschätzung
+    ax.axhline(
+        0,
+        linestyle="--",
+        linewidth=1,
+    )
+
+    # Achsen beschriften
+    ax.set_xlabel("Modell")
+    ax.set_ylabel("Prognosefehler")
+
+    # Gitternetz
+    ax.grid(
+        axis="y",
+        alpha=0.3,
+    )
+
+    save_figure(
+        fig,
+        "appendix_error_distribution_h3.png",
+    )
+
+
+def get_ranking(metrics, horizon, metric):
+    """Ermittelt die Modellrangfolge für ein Fehlerkennzahl"""
+
+    # Nur Ergebnisse des gewünschten Horizonts auswählen
+    data = metrics[metrics["Prognosehorizont"] == horizon]
+
+    # Kleine Fehlerwerte entsprechen besseren Rangposition
+    data = data.sort_values(metrics)
+
+    # Kurze Modellnamen in Rangfolge zurückgeben
+    return [MODEL_SHORT_NAMES[model_key] for model_key in data["model_key"]]
