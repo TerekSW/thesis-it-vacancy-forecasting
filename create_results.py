@@ -140,20 +140,19 @@ def create_accuracy_table(metrics):
     rows = []
 
     # Für jedes Modell und jeden Prognosehorizont eine Zeile erstellen
-    for model_key in MODELS:
+    for horizon in HORIZONS:
 
-        model_metrics = metrics[metrics["model_key"] == model_key]
+        for model_key in MODELS:
 
-        for horizon in HORIZONS:
+            values = metrics[
+                (metrics["model_key"] == model_key)
+                & (metrics["Prognosehorizont"] == horizon)
+            ].iloc[0]
 
-            # Kennzahlen des jeweiligen Horizonts auswählen
-            values = model_metrics[model_metrics["Prognosehorizont"] == horizon].iloc[0]
-
-            # Ergebniszeile ergänzen
             rows.append(
                 {
-                    "Modell": MODEL_NAMES[model_key],
                     "Prognosehorizont": horizon,
+                    "Modell": MODEL_NAMES[model_key],
                     "MAE": round(values["MAE"]),
                     "RMSE": round(values["RMSE"]),
                     "MAPE (%)": round(values["MAPE (in %)"], 1),
@@ -170,20 +169,32 @@ def create_accuracy_table(metrics):
 def create_forecast_metrics_appendix(metrics):
     """Speichert die vollständigen Fehlermaße der Hauptanalyse"""
 
-    # Vollständige Kennzahlen auswählen
-    table = metrics[
-        ["Modell", "Prognosehorizont", "MAE", "RMSE", "MAPE (in %)", "Mean Error"]
-    ].copy()
+    rows = []
 
-    # Absolute Fehlermaße auf ganze Stellen runden
-    for column in ["MAE", "RMSE", "Mean Error"]:
-        table[column] = table[column].round().astype(int)
+    # Nach Prognosehorizont gruppieren, damit die Modelle eines Horizonts
+    for horizon in HORIZONS:
 
-    # MAPE mit einer Nachkommastelle darstellen
-    table["MAPE (in %)"] = table["MAPE (in %)"].round(1)
+        for model_key in MODELS:
+
+            # Kennzahlen des jeweiligen Modells und Horizonts auswählen
+            values = metrics[
+                (metrics["model_key"] == model_key)
+                & (metrics["Prognosehorizont"] == horizon)
+            ].iloc[0]
+
+            rows.append(
+                {
+                    "Prognosehorizont": horizon,
+                    "Modell": MODEL_NAMES[model_key],
+                    "MAE": round(values["MAE"]),
+                    "RMSE": round(values["RMSE"]),
+                    "MAPE (%)": round(values["MAPE (in %)"], 1),
+                    "Mean Error": round(values["Mean Error"]),
+                }
+            )
 
     # Tabelle speichern
-    save_table(table, "appendix_forecast_metrics.csv")
+    save_table(pd.DataFrame(rows), "appendix_forecast_metrics.csv")
 
 
 def create_mae_figure(metrics):
