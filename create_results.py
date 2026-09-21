@@ -47,6 +47,14 @@ MODEL_SHORT_NAMES = {
 FIGSIZE = (10, 5)
 DPI = 300
 
+# Einheitliche Modellfarben
+MODEL_COLORS = {
+    "seasonal_naive": "tab:gray",
+    "sarima": "tab:blue",
+    "prophet": "tab:orange",
+    "xgboost": "tab:green",
+}
+
 
 def save_table(table, filename):
     """Speichert eine Tabelle"""
@@ -81,7 +89,11 @@ def format_p_value(value):
 def format_runtime(value):
     """Formatiert Laufzeiten mit deutschem Dezimaltrennzeichen."""
 
-    # Drei Nachkommastellen, da Laufzeiten teilweise sehr klein sind
+    value = float(value)
+
+    if 0 < value < 0.001:
+        return "< 0,001"
+
     return f"{value:.3f}".replace(".", ",")
 
 
@@ -124,80 +136,95 @@ def load_rolling_origin_results(path, model_key, horizon):
 
 
 def create_accuracy_table(metrics):
-    """Erstellt eine zentrale Ergebnistabelle der Hauptanalyse"""
+    """Erstellt die zentrale Ergebnistabelle zur Prognosegüte"""
 
     rows = []
 
-    # Pro Modell eine Tabellenzeile erstellen
+    # Für jedes Modell und jeden Prognosehorizont eine Zeile erstellen
     for model_key in MODELS:
 
         model_metrics = metrics[metrics["model_key"] == model_key]
 
-        row = {"Modell": MODEL_NAMES[model_key]}
-
-        # Kennzahlen für Prognosehorizonte ergänzen
         for horizon in HORIZONS:
 
+            # Kennzahlen des jeweiligen Horizonts auswählen
             values = model_metrics[model_metrics["Prognosehorizont"] == horizon].iloc[0]
 
-            # Für die Darstellung auf eine Nachkommastelle runden
-            row[f"MAE h={horizon}"] = round(values["MAE"], 1)
-
-            row[f"RMSE h={horizon}"] = round(values["RMSE"], 1)
-
-            row[f"MAPE h={horizon} (%)"] = round(values["MAPE (in %)"], 1)
-
-            row[f"Mean Error h={horizon}"] = round(values["Mean Error"], 1)
-
-        rows.append(row)
+            # Ergebniszeile ergänzen
+            rows.append(
+                {
+                    "Modell": MODEL_NAMES[model_key],
+                    "Prognosehorizont": horizon,
+                    "MAE": int(round(values["MAE"])),
+                    "RMSE": int(round(values["RMSE"])),
+                    "MAPE (%)": round(values["MAPE (in %)"], 1),
+                }
+            )
 
     # Tabelle speichern
-    save_table(pd.DataFrame(rows), "table_5_1_forecast_accuracy.csv")
+    save_table(
+        pd.DataFrame(rows),
+        "table_5_1_forecast_accuracy.csv",
+    )
+
+
+def create_forecast_metrics_appendix(metrics):
+    """Speichert die vollständigen Fehlermaße der Hauptanalyse"""
+
+    # Vollständige Kennzahlen auswählen
+    table = metrics[
+        ["Modell", "Prognosehorizont", "MAE", "RMSE", "MAPE (in %)", "Mean Error"]
+    ].copy()
+
+    # Absolute Fehlermaße auf ganze Stellen runden
+    for column in ["MAE", "RMSE", "Mean Error"]:
+        table[column] = table[column].round().astype(int)
+
+    # MAPE mit einer Nachkommastelle darstellen
+    table["MAPE (in %)"] = table["MAPE (in %)"].round(1)
+
+    # Tabelle speichern
+    save_table(table, "appendix_forecast_metrics.csv")
 
 
 def create_mae_figure(metrics):
-    """Erstellt en gruppiertes Balkendiagramm des MAE"""
+    """Erstellt ein Liniendiagramm des MAE über die Prognosehorizonte"""
 
     fig, ax = plt.subplots(figsize=FIGSIZE)
 
-    # Positionen der drei Prognosehorizonte auf x-Achse
-    positions = np.arange(len(HORIZONS))
-
-    width = 0.19
-
-    # Für jedes Modell eine eigene Balkenreihe erzeugen
-    for index, model_key in enumerate(MODELS):
+    # Für jedes Modell eine eigene Linie erzeugen
+    for model_key in MODELS:
 
         # Kennzahlen des aktuellen Modells nach Horizont indexieren
         model_metrics = metrics[metrics["model_key"] == model_key].set_index(
             "Prognosehorizont"
         )
 
-        # MAE-Werte in der Reihenfolge h=1, h=3 und h=12 übernehmen
+        # MAE-Werte für h=1, h=3 und h=12
         values = [model_metrics.loc[horizon, "MAE"] for horizon in HORIZONS]
 
-        # Balken der vier Modelle innerhalb eines Horizonts nebeneinander setzen
-        offset = (index - (len(MODELS) - 1) / 2) * width
-
-        ax.bar(
-            positions + offset, values, width=width, label=MODEL_SHORT_NAMES[model_key]
+        # Linie des Modells darstellen
+        ax.plot(
+            HORIZONS,
+            values,
+            marker="o",
+            linewidth=2,
+            label=MODEL_SHORT_NAMES[model_key],
+            color=MODEL_COLORS[model_key],
         )
 
     # Achsen beschriften
     ax.set_xlabel("Prognosehorizont")
     ax.set_ylabel("MAE")
 
-    # Horizontbezeichnungen auf der x-Achse setzen
-    ax.set_xticks(positions)
-    ax.set_xticklabels([f"h = {horizon}" for horizon in HORIZONS])
+    # Tatsächliche Prognosehorizonte darstellen
+    ax.set_xticks(HORIZONS)
 
     # Gitternetz
-    ax.grid(axis="y", alpha=0.3)
-
-    # Gitternetz hinter die Balken legen
+    ax.grid(alpha=0.3)
     ax.set_axisbelow(True)
 
-    # Legende der vier Modelle
+    # Legende
     ax.legend()
 
     # Abbildung speichern
@@ -279,6 +306,7 @@ def create_forecast_figure(horizon):
         data["Tatsächlicher Wert"],
         label="Tatsächlicher Wert",
         linewidth=2,
+        color="black",
     )
 
     # Prognoseverläufe der vier Modelle ergänzen
@@ -288,6 +316,7 @@ def create_forecast_figure(horizon):
             data["Prognoseziel"],
             data[MODEL_SHORT_NAMES[model_key]],
             label=MODEL_SHORT_NAMES[model_key],
+            color=MODEL_COLORS[model_key],
         )
 
     # Achsen beschriften
@@ -333,7 +362,27 @@ def create_error_figure():
     for ax, horizon in zip(axes, [1, 12]):
 
         # Fehlerverteilungen vier Modelle darstellen
-        ax.boxplot(get_errors(horizon), showmeans=True)
+        boxplot = ax.boxplot(
+            get_errors(horizon),
+            showmeans=True,
+            patch_artist=True,
+            medianprops={
+                "color": "black",
+                "linewidth": 1.5,
+            },
+            meanprops={
+                "marker": "D",
+                "markerfacecolor": "black",
+                "markeredgecolor": "black",
+                "markersize": 5,
+            },
+        )
+
+        # Boxen entsprechend der Modellfarben einfärben
+        for box, model_key in zip(boxplot["boxes"], MODELS):
+            box.set_facecolor(MODEL_COLORS[model_key])
+
+            box.set_alpha(0.55)
 
         # Positionen der vier Modelle auf der x-Achse setzen
         ax.set_xticks(range(1, len(MODELS) + 1))
@@ -344,7 +393,7 @@ def create_error_figure():
         # Nulllinie:
         # positive Fehler = Unterschätzung
         # negative Fehler = Überschätzung
-        ax.axhline(0, linestyle="--", linewidth=1)
+        ax.axhline(0, linestyle="--", linewidth=1, color="black")
 
         # Nur Panelbezeichnung, kein allgemeiner Abbildungstitel
         ax.set_title(f"h = {horizon}")
@@ -365,7 +414,26 @@ def create_error_h3_appendix():
     fig, ax = plt.subplots(figsize=FIGSIZE)
 
     # Fehlerverteilungen aller Modelle für h=3 darstellen
-    ax.boxplot(get_errors(3), showmeans=True)
+    boxplot = ax.boxplot(
+        get_errors(3),
+        showmeans=True,
+        patch_artist=True,
+        medianprops={
+            "color": "black",
+            "linewidth": 1.5,
+        },
+        meanprops={
+            "marker": "D",
+            "markerfacecolor": "black",
+            "markeredgecolor": "black",
+            "markersize": 5,
+        },
+    )
+    # Einheitliche Modellfarben verwenden
+    for box, model_key in zip(boxplot["boxes"], MODELS):
+        box.set_facecolor(MODEL_COLORS[model_key])
+
+        box.set_alpha(0.55)
 
     # Modellpositionen auf der x-Achse
     ax.set_xticks(range(1, len(MODELS) + 1))
@@ -373,7 +441,7 @@ def create_error_h3_appendix():
     ax.set_xticklabels([MODEL_SHORT_NAMES[model_key] for model_key in MODELS])
 
     # Nulllinie zur Unterscheidung von Über- und Unterschätzung
-    ax.axhline(0, linestyle="--", linewidth=1)
+    ax.axhline(0, linestyle="--", linewidth=1, color="black")
 
     # Achsen beschriften
     ax.set_xlabel("Modell")
@@ -383,6 +451,66 @@ def create_error_h3_appendix():
     ax.grid(axis="y", alpha=0.3)
 
     save_figure(fig, "appendix_error_distribution_h3.png")
+
+
+def create_error_origin_figure():
+    """Stellt die Prognosefehler über die 58 Rolling-Origin-Iterationen für h=3 dar"""
+
+    # h=3 verwenden, da hier 58 Rolling-Origin-Iterationen vorliegen
+    horizon = 3
+    expected_iterations = 58
+
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    # Fehlerverlauf jedes Modells darstellen
+    for model_key in MODELS:
+
+        # Rolling-Origin-Ergebnisse laden
+        results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
+
+        # Erwartete Anzahl der Iterationen prüfen
+        if len(results) != expected_iterations:
+            raise ValueError(
+                f"{MODEL_NAMES[model_key]}, h={horizon}: "
+                f"{len(results)} statt "
+                f"{expected_iterations} Iterationen"
+            )
+
+        # Prognosefehler über Prognoseziele darstellen
+        ax.plot(
+            results["Prognoseziel"],
+            results["Prognosefehler"],
+            label=MODEL_SHORT_NAMES[model_key],
+            color=MODEL_COLORS[model_key],
+            linewidth=1.5,
+        )
+
+    # Nulllinie:
+    # positive Fehler = Unterschätzung
+    # negative Fehler = Überschätzung
+    ax.axhline(
+        0,
+        linestyle="--",
+        linewidth=1,
+        color="black",
+    )
+
+    # Achsen beschriften
+    ax.set_xlabel("Prognoseziel")
+    ax.set_ylabel("Prognosefehler")
+
+    # Jahreszahlen auf x-Achse
+    ax.xaxis.set_major_locator(mdates.YearLocator())
+
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+
+    # Gitternetz und Legende
+    ax.grid(alpha=0.3)
+    ax.set_axisbelow(True)
+    ax.legend()
+
+    # Abbildung speichern
+    save_figure(fig, "figure_5_4_error_over_origins_h3.png")
 
 
 def get_ranking(metrics, horizon, metric):
@@ -399,7 +527,7 @@ def get_ranking(metrics, horizon, metric):
 
 
 def create_robustness_ranking(main_metrics, robustness_metrics):
-    """Vergleicht die Rangfolgen von Haupt- und Robustheitsanalyse."""
+    """Vergleicht die Rangfolgen von Haupt- und Robustheitsanalyse"""
 
     rows = []
 
@@ -552,7 +680,7 @@ def create_effort_table():
                 "Mittlere Laufzeit h=1 (s)",
                 "Mittlere Laufzeit h=3 (s)",
                 "Mittlere Laufzeit h=12 (s)",
-                "Spezifikationssuche (s)",
+                "Separate Suchlaufzeit (s)",
                 "Modellsuche / Optimierung",
                 "Optimierungshäufigkeit",
                 "Modellstruktur / Merkmale",
@@ -593,7 +721,7 @@ def create_effort_table():
                 format_runtime(runtimes["xgboost"][1]),
                 format_runtime(runtimes["xgboost"][3]),
                 format_runtime(runtimes["xgboost"][12]),
-                "-",
+                "In Iterationslaufzeit enthalten",
                 "50 Hyperparameterkombinationen",
                 "Random Search je Iteration",
                 "17 Merkmale",
@@ -605,19 +733,77 @@ def create_effort_table():
     save_table(table, "table_5_4_model_effort.csv")
 
 
+def format_configuration_value(parameter, value):
+    """Formatiert ausgewählte Konfigurationswerte für den Anhang"""
+
+    # Gewünschte Anzahl der Nachkommastellen
+    decimal_places = {
+        "AIC": 2,
+        "Dauer Spezifikationssuche (s)": 1,
+        "Ljung-Box-Statistik": 2,
+        "Ljung-Box-p-Wert": 3,
+    }
+
+    # Andere Konfigurationswerte unverändert zurückgeben
+    if parameter not in decimal_places:
+        return value
+
+    # Numerischen Wert einlesen
+    numeric_value = float(str(value).replace(",", "."))
+
+    # Anzahl der Nachkommastellen bestimmen
+    decimals = decimal_places[parameter]
+
+    # Mit deutschem Dezimaltrennzeichen formatieren
+    return f"{numeric_value:.{decimals}f}".replace(".", ",")
+
+
 def create_configuration_appendix():
-    """Führt die Modellkonfigurationen der Hauptanalyse zusammen."""
+    """Führt die Modellkonfigurationen beider Analysen zusammen"""
 
     tables = []
 
-    # configuration.csv jedes Modells laden
-    for model_key in MODELS:
+    # Haupt- und Robustheitsanalyse berücksichtigen
+    analyses = {
+        "Hauptanalyse": TABLE_PATH,
+        "Robustheitsanalyse": ROBUSTNESS_PATH,
+    }
 
-        table = pd.read_csv(TABLE_PATH / model_key / "configuration.csv")
+    # Beide Analysen durchlaufen
+    for analysis_name, analysis_path in analyses.items():
 
-        tables.append(table)
+        # Konfiguration jedes Modells laden
+        for model_key in MODELS:
 
-    # Alle Modellkonfigurationen in gemeinsamer Tabelle speichern
+            filepath = analysis_path / model_key / "configuration.csv"
+
+            # Prüfen, ob Konfigurationsdatei vorhanden ist
+            if not filepath.exists():
+                raise FileNotFoundError(
+                    f"Konfigurationsdatei nicht gefunden: {filepath}"
+                )
+
+            table = pd.read_csv(filepath)
+
+            # Analyse als zusätzliche Spalte ergänzen
+            table.insert(
+                0,
+                "Analyse",
+                analysis_name,
+            )
+
+            # Ausgewählte numerische Werte lesbar formatieren
+            table["Wert"] = table.apply(
+                lambda row: format_configuration_value(
+                    row["Parameter"],
+                    row["Wert"],
+                ),
+                axis=1,
+            )
+
+            tables.append(table)
+
+    # Konfigurationen gemeinsam speichern
     save_table(
         pd.concat(
             tables,
@@ -647,6 +833,9 @@ def main():
     # Fehlerverteilungen für h=1 und h=12 erstellen
     create_error_figure()
 
+    # Fehlerverlauf über die 58 Rolling-Origin-Iterationen für h=3
+    create_error_origin_figure()
+
     # Rangfolgen von Haupt- und Robustheitsanalyse vergleichen
     create_robustness_ranking(
         main_metrics,
@@ -657,6 +846,7 @@ def main():
     create_effort_table()
 
     # Ergänzende Ergebnisse für den Anhang erstellen
+    create_forecast_metrics_appendix(main_metrics)
     create_error_h3_appendix()
     create_robustness_appendix(robustness_metrics)
     create_robustness_dm_appendix()

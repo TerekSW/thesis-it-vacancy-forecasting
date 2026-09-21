@@ -1,41 +1,82 @@
-Modell;Parameter;Wert
-Saisonales Naive-Modell;Saisonlänge;12
-SARIMA;p;2
-SARIMA;d;0
-SARIMA;q;1
-SARIMA;P;1
-SARIMA;D;0
-SARIMA;Q;1
-SARIMA;Saisonlänge;12
-SARIMA;Konstantenterm;Ja
-SARIMA;Optimierungsverfahren;Nelder-Mead
-SARIMA;Maximale Iterationen;10000
-SARIMA;AIC;895.9527368163382
-SARIMA;Dauer Spezifikationssuche (s);41.263
-SARIMA;Ljung-Box-Statistik;3.925598638566297
-SARIMA;Ljung-Box-p-Wert;0.7883060472180428
-SARIMA;Bewertung;Keine signifikante verbleibende Autokorrelation
-Prophet;Trend;linear
-Prophet;Jährliche Saisonalität;True
-Prophet;Wöchentliche Saisonalität;False
-Prophet;Tägliche Saisonalität;False
-Prophet;Saisonalitätsmodus;additive
-Prophet;Changepoints;Automatisch
-Prophet;Feiertage;Nein
-Prophet;Exogene Variablen;Nein
-XGBoost;Lags;[1, 2, 3, 6, 12]
-XGBoost;Gleitender Mittelwert;3 Monate
-XGBoost;Monatsdummies;11
-XGBoost;Suchverfahren;Random Search
-XGBoost;Random-Search-Iterationen;50
-XGBoost;Time-Series-Splits;3
-XGBoost;Validierungsgröße;6
-XGBoost;Auswahlkriterium;MSE
-XGBoost;Random State;42
-XGBoost;Mehrschrittstrategie;Rekursiv
-XGBoost;n_estimators;[100, 200, 300, 500]
-XGBoost;max_depth;[2, 3, 4, 5]
-XGBoost;learning_rate;[0.01, 0.05, 0.1, 0.2]
-XGBoost;subsample;[0.7, 0.8, 0.9, 1.0]
-XGBoost;colsample_bytree;[0.7, 0.8, 0.9, 1.0]
-XGBoost;min_child_weight;[1, 3, 5]
+Analyse;Modell;Parameter;Wert
+Hauptanalyse;Saisonales Naive-Modell;Saisonlänge;12
+Hauptanalyse;SARIMA;p;2
+Hauptanalyse;SARIMA;d;0
+Hauptanalyse;SARIMA;q;1
+Hauptanalyse;SARIMA;P;1
+Hauptanalyse;SARIMA;D;0
+Hauptanalyse;SARIMA;Q;1
+Hauptanalyse;SARIMA;Saisonlänge;12
+Hauptanalyse;SARIMA;Konstantenterm;Ja
+Hauptanalyse;SARIMA;Optimierungsverfahren;Nelder-Mead
+Hauptanalyse;SARIMA;Maximale Iterationen;10000
+Hauptanalyse;SARIMA;AIC;895,95
+Hauptanalyse;SARIMA;Dauer Spezifikationssuche (s);41,3
+Hauptanalyse;SARIMA;Ljung-Box-Statistik;3,93
+Hauptanalyse;SARIMA;Ljung-Box-p-Wert;0,788
+Hauptanalyse;SARIMA;Bewertung;Keine signifikante verbleibende Autokorrelation
+Hauptanalyse;Prophet;Trend;linear
+Hauptanalyse;Prophet;Jährliche Saisonalität;True
+Hauptanalyse;Prophet;Wöchentliche Saisonalität;False
+Hauptanalyse;Prophet;Tägliche Saisonalität;False
+Hauptanalyse;Prophet;Saisonalitätsmodus;additive
+Hauptanalyse;Prophet;Changepoints;Automatisch
+Hauptanalyse;Prophet;Feiertage;Nein
+Hauptanalyse;Prophet;Exogene Variablen;Nein
+Hauptanalyse;XGBoost;Lags;[1, 2, 3, 6, 12]
+Hauptanalyse;XGBoost;Gleitender Mittelwert;3 Monate
+Hauptanalyse;XGBoost;Monatsdummies;11
+Hauptanalyse;XGBoost;Suchverfahren;Random Search
+Hauptanalyse;XGBoost;Random-Search-Iterationen;50
+Hauptanalyse;XGBoost;Time-Series-Splits;3
+Hauptanalyse;XGBoost;Validierungsgröße;6
+Hauptanalyse;XGBoost;Auswahlkriterium;MSE
+Hauptanalyse;XGBoost;Random State;42
+Hauptanalyse;XGBoost;Mehrschrittstrategie;Rekursiv
+Hauptanalyse;XGBoost;n_estimators;[100, 200, 300, 500]
+Hauptanalyse;XGBoost;max_depth;[2, 3, 4, 5]
+Hauptanalyse;XGBoost;learning_rate;[0.01, 0.05, 0.1, 0.2]
+Hauptanalyse;XGBoost;subsample;[0.7, 0.8, 0.9, 1.0]
+Hauptanalyse;XGBoost;colsample_bytree;[0.7, 0.8, 0.9, 1.0]
+Hauptanalyse;XGBoost;min_child_weight;[1, 3, 5]
+Robustheitsanalyse;Saisonales Naive-Modell;Saisonlänge;12
+Robustheitsanalyse;SARIMA;p;2
+Robustheitsanalyse;SARIMA;d;0
+Robustheitsanalyse;SARIMA;q;1
+Robustheitsanalyse;SARIMA;P;1
+Robustheitsanalyse;SARIMA;D;0
+Robustheitsanalyse;SARIMA;Q;0
+Robustheitsanalyse;SARIMA;Saisonlänge;12
+Robustheitsanalyse;SARIMA;Konstantenterm;Ja
+Robustheitsanalyse;SARIMA;Optimierungsverfahren;Nelder-Mead
+Robustheitsanalyse;SARIMA;Maximale Iterationen;10000
+Robustheitsanalyse;SARIMA;AIC;552,31
+Robustheitsanalyse;SARIMA;Dauer Spezifikationssuche (s);58,4
+Robustheitsanalyse;SARIMA;Ljung-Box-Statistik;3,47
+Robustheitsanalyse;SARIMA;Ljung-Box-p-Wert;0,902
+Robustheitsanalyse;SARIMA;Bewertung;Keine signifikante verbleibende Autokorrelation
+Robustheitsanalyse;Prophet;Trend;linear
+Robustheitsanalyse;Prophet;Jährliche Saisonalität;True
+Robustheitsanalyse;Prophet;Wöchentliche Saisonalität;False
+Robustheitsanalyse;Prophet;Tägliche Saisonalität;False
+Robustheitsanalyse;Prophet;Saisonalitätsmodus;additive
+Robustheitsanalyse;Prophet;Changepoints;Automatisch
+Robustheitsanalyse;Prophet;Feiertage;Nein
+Robustheitsanalyse;Prophet;Exogene Variablen;Nein
+Robustheitsanalyse;XGBoost;Lags;[1, 2, 3, 6, 12]
+Robustheitsanalyse;XGBoost;Gleitender Mittelwert;3 Monate
+Robustheitsanalyse;XGBoost;Monatsdummies;11
+Robustheitsanalyse;XGBoost;Suchverfahren;Random Search
+Robustheitsanalyse;XGBoost;Random-Search-Iterationen;50
+Robustheitsanalyse;XGBoost;Time-Series-Splits;3
+Robustheitsanalyse;XGBoost;Validierungsgröße;6
+Robustheitsanalyse;XGBoost;Auswahlkriterium;MSE
+Robustheitsanalyse;XGBoost;Random State;42
+Robustheitsanalyse;XGBoost;Mehrschrittstrategie;Rekursiv
+Robustheitsanalyse;XGBoost;Zusätzliche Lag-Historie;Januar bis Dezember 2020
+Robustheitsanalyse;XGBoost;n_estimators;[100, 200, 300, 500]
+Robustheitsanalyse;XGBoost;max_depth;[2, 3, 4, 5]
+Robustheitsanalyse;XGBoost;learning_rate;[0.01, 0.05, 0.1, 0.2]
+Robustheitsanalyse;XGBoost;subsample;[0.7, 0.8, 0.9, 1.0]
+Robustheitsanalyse;XGBoost;colsample_bytree;[0.7, 0.8, 0.9, 1.0]
+Robustheitsanalyse;XGBoost;min_child_weight;[1, 3, 5]
