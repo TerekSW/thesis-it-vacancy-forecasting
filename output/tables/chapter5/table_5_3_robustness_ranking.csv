@@ -1,0 +1,10 @@
+Kennzahl;Horizont;Rangfolge Hauptanalyse;Rangfolge Robustheitsanalyse
+MAE;h=1;SARIMA - XGBoost - Prophet - Naiv;SARIMA - Prophet - XGBoost - Naiv
+MAE;h=3;SARIMA - XGBoost - Naiv - Prophet;SARIMA - Prophet - XGBoost - Naiv
+MAE;h=12;SARIMA - Naiv - XGBoost - Prophet;SARIMA - Prophet - Naiv - XGBoost
+RMSE;h=1;SARIMA - XGBoost - Prophet - Naiv;SARIMA - Prophet - XGBoost - Naiv
+RMSE;h=3;SARIMA - XGBoost - Naiv - Prophet;SARIMA - Prophet - XGBoost - Naiv
+RMSE;h=12;SARIMA - Naiv - XGBoost - Prophet;SARIMA - Prophet - Naiv - XGBoost
+MAPE;h=1;SARIMA - XGBoost - Prophet - Naiv;SARIMA - Prophet - XGBoost - Naiv
+MAPE;h=3;SARIMA - XGBoost - Naiv - Prophet;SARIMA - Prophet - XGBoost - Naiv
+MAPE;h=12;SARIMA - Naiv - XGBoost - Prophet;SARIMA - Prophet - Naiv - XGBoost

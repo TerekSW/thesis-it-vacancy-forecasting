@@ -638,7 +638,7 @@ def main():
     # Ergebnisse zur Prognosegüte erstellen
     create_accuracy_table(main_metrics)
     create_mae_figure(main_metrics)
-    create_dm_table(main_metrics)
+    create_dm_table()
 
     # Prognoseverläufe für h=1 und h=12 erstellen
     create_forecast_figure(1)
@@ -661,3 +661,7 @@ def main():
     create_robustness_appendix(robustness_metrics)
     create_robustness_dm_appendix()
     create_configuration_appendix()
+
+
+if __name__ == "__main__":
+    main()

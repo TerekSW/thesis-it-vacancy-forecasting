@@ -8,7 +8,9 @@ SARIMA,Q,0
 SARIMA,Saisonlänge,12
 SARIMA,Konstantenterm,Ja
 SARIMA,Optimierungsverfahren,Nelder-Mead
+SARIMA,Maximale Iterationen,10000
 SARIMA,AIC,552.3102935055335
+SARIMA,Dauer Spezifikationssuche (s),58.367
 SARIMA,Ljung-Box-Statistik,3.4664278316261465
 SARIMA,Ljung-Box-p-Wert,0.9017795079422237
 SARIMA,Bewertung,Keine signifikante verbleibende Autokorrelation

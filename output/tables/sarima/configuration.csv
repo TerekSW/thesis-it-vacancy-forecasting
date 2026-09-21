@@ -10,7 +10,7 @@ SARIMA,Konstantenterm,Ja
 SARIMA,Optimierungsverfahren,Nelder-Mead
 SARIMA,Maximale Iterationen,10000
 SARIMA,AIC,895.9527368163382
-SARIMA,Dauer Spezifikationssuche (s),42.231
+SARIMA,Dauer Spezifikationssuche (s),41.263
 SARIMA,Ljung-Box-Statistik,3.925598638566297
 SARIMA,Ljung-Box-p-Wert,0.7883060472180428
 SARIMA,Bewertung,Keine signifikante verbleibende Autokorrelation
