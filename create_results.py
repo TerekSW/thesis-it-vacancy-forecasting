@@ -13,6 +13,7 @@ from pathlib import Path
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
+from PIL import Image
 
 # Dateipfade
 TABLE_PATH = Path("output/tables")
@@ -72,6 +73,31 @@ def save_figure(fig, filename):
     fig.savefig(OUTPUT_FIGURE_PATH / filename, dpi=DPI, bbox_inches="tight")
 
     plt.close(fig)
+
+
+def combine_images(image_paths, output_path):
+    """Fügt mehrere Abbildungen horizontal zusammen"""
+
+    images = [Image.open(path).convert("RGB") for path in image_paths]
+
+    width = sum(image.width for image in images)
+    height = max(image.height for image in images)
+
+    combined = Image.new("RGB", (width, height), "white")
+
+    x = 0
+
+    for image in images:
+        combined.paste(image, (x, 0))
+        x += image.width
+
+    combined.save(
+        output_path,
+        dpi=(DPI, DPI),
+    )
+
+    for image in images:
+        image.close()
 
 
 def format_p_value(value):
@@ -818,7 +844,17 @@ def main():
 
     # Prognoseverläufe für h=1 und h=12 erstellen
     create_forecast_figure(1)
+    create_forecast_figure(3)
     create_forecast_figure(12)
+
+    # h=1 und h=12 zu einer gemeinsamen Abbildung zusammenführen
+    combine_images(
+        [
+            OUTPUT_FIGURE_PATH / "figure_5_2_forecasts_h1.png",
+            OUTPUT_FIGURE_PATH / "figure_5_2_forecasts_h12.png",
+        ],
+        OUTPUT_FIGURE_PATH / "figure_5_2_forecasts_combined.png",
+    )
 
     # Fehlerverteilungen für h=1 und h=12 erstellen
     create_error_figure()
