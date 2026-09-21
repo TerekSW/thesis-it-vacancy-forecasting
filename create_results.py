@@ -12,7 +12,6 @@ from pathlib import Path
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 # Dateipfade
@@ -155,8 +154,8 @@ def create_accuracy_table(metrics):
                 {
                     "Modell": MODEL_NAMES[model_key],
                     "Prognosehorizont": horizon,
-                    "MAE": int(round(values["MAE"])),
-                    "RMSE": int(round(values["RMSE"])),
+                    "MAE": round(values["MAE"]),
+                    "RMSE": round(values["RMSE"]),
                     "MAPE (%)": round(values["MAPE (in %)"], 1),
                 }
             )
