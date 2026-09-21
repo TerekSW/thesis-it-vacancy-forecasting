@@ -78,19 +78,26 @@ def save_figure(fig, filename):
 def combine_images(image_paths, output_path):
     """Fügt mehrere Abbildungen horizontal zusammen"""
 
+    # Abbildungen laden und einheitlich in RGB umwandeln
     images = [Image.open(path).convert("RGB") for path in image_paths]
 
+    # Gesamtbreite als Summe aller Einzelbreiten 
     width = sum(image.width for image in images)
     height = max(image.height for image in images)
 
+    # Leere weiße Fläche für die zusammengeführte Abbildung erzeugen
     combined = Image.new("RGB", (width, height), "white")
 
     x = 0
 
+    # Abbildungen nacheinander von links nach rechts einfügen
     for image in images:
         combined.paste(image, (x, 0))
+        
+        # Startposition um Breite der eingefügten Abbildung verschieben
         x += image.width
 
+    # Zusammengeführte Abbildung mit einheitlicher Auflösung speichern
     combined.save(
         output_path,
         dpi=(DPI, DPI),
