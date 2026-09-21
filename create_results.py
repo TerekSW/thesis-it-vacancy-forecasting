@@ -166,17 +166,16 @@ def create_accuracy_table(metrics):
     )
 
 
-def create_forecast_metrics_appendix(metrics):
-    """Speichert die vollständigen Fehlermaße der Hauptanalyse"""
+def create_forecast_metrics_appendix(metrics, filename):
+    """Speichert die vollständigen Fehlermaße der Hauptanalyse/Robustheitsanalyse"""
 
     rows = []
 
-    # Nach Prognosehorizont gruppieren, damit die Modelle eines Horizonts
+    # Nach Prognosehorizont gruppieren
     for horizon in HORIZONS:
 
         for model_key in MODELS:
 
-            # Kennzahlen des jeweiligen Modells und Horizonts auswählen
             values = metrics[
                 (metrics["model_key"] == model_key)
                 & (metrics["Prognosehorizont"] == horizon)
@@ -193,8 +192,7 @@ def create_forecast_metrics_appendix(metrics):
                 }
             )
 
-    # Tabelle speichern
-    save_table(pd.DataFrame(rows), "appendix_forecast_metrics.csv")
+    save_table(pd.DataFrame(rows), filename)
 
 
 def create_mae_figure(metrics):
@@ -571,24 +569,6 @@ def create_robustness_ranking(main_metrics, robustness_metrics):
     save_table(pd.DataFrame(rows), "table_5_3_robustness_ranking.csv")
 
 
-def create_robustness_appendix(robustness_metrics):
-    """Speichert vollständigen Robustheitskennzahlen"""
-
-    # Für Anhang die absoluten Fehlerwerte beibehalten
-    table = robustness_metrics[
-        ["Modell", "Prognosehorizont", "MAE", "RMSE", "MAPE (in %)", "Mean Error"]
-    ].copy()
-
-    # MAE, RMSE und Mean Error auf ganze Stellen runden
-    for column in ["MAE", "RMSE", "Mean Error"]:
-        table[column] = table[column].round().astype(int)
-
-    # MAPE mit einer Nachkommastelle darstellen
-    table["MAPE (in %)"] = table["MAPE (in %)"].round(1)
-
-    save_table(table, "appendix_robustness_metrics.csv")
-
-
 def create_robustness_dm_appendix():
     """Speichert die DM-Ergebnisse der Robustheitsanalyse"""
 
@@ -856,9 +836,11 @@ def main():
     create_effort_table()
 
     # Ergänzende Ergebnisse für den Anhang erstellen
-    create_forecast_metrics_appendix(main_metrics)
+    create_forecast_metrics_appendix(main_metrics, "appendix_forecast_metrics.csv")
     create_error_h3_appendix()
-    create_robustness_appendix(robustness_metrics)
+    create_forecast_metrics_appendix(
+        robustness_metrics, "appendix_robustness_metrics.csv"
+    )
     create_robustness_dm_appendix()
     create_configuration_appendix()
 
