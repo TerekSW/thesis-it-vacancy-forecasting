@@ -45,7 +45,7 @@ MODEL_SHORT_NAMES = {
 }
 
 FIGSIZE = (10, 5)
-DPI = 300
+DPI = 600
 
 # Einheitliche Modellfarben
 MODEL_COLORS = {
@@ -81,7 +81,7 @@ def combine_images(image_paths, output_path):
     # Abbildungen laden und einheitlich in RGB umwandeln
     images = [Image.open(path).convert("RGB") for path in image_paths]
 
-    # Gesamtbreite als Summe aller Einzelbreiten 
+    # Gesamtbreite als Summe aller Einzelbreiten
     width = sum(image.width for image in images)
     height = max(image.height for image in images)
 
@@ -93,7 +93,7 @@ def combine_images(image_paths, output_path):
     # Abbildungen nacheinander von links nach rechts einfügen
     for image in images:
         combined.paste(image, (x, 0))
-        
+
         # Startposition um Breite der eingefügten Abbildung verschieben
         x += image.width
 
@@ -364,6 +364,17 @@ def create_forecast_figure(horizon):
     ax.set_xlabel("Prognoseziel")
     ax.set_ylabel("Bestand gemeldeter Arbeitsstellen")
 
+    # Prognosehorizont in der Abbildung kennzeichnen
+    ax.text(
+        0.02,
+        0.96,
+        f"h = {horizon}",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=11,
+    )
+    
     # Auf x-Achse nur Jahreszahlen anzeigen
     ax.xaxis.set_major_locator(mdates.YearLocator())
 
@@ -494,12 +505,19 @@ def create_error_h3_appendix():
     save_figure(fig, "appendix_error_distribution_h3.png")
 
 
-def create_error_origin_figure():
-    """Stellt die Prognosefehler über die 58 Rolling-Origin-Iterationen für h=3 dar"""
+def create_error_origin_figure(horizon):
+    """Stellt die Prognosefehler über die Rolling-Origin-Iterationen dar"""
 
-    # h=3 verwenden, da hier 58 Rolling-Origin-Iterationen vorliegen
-    horizon = 3
-    expected_iterations = 58
+    # Erwartete Anzahl der Iterationen je Prognosehorizont
+    expected_iterations = {
+        1: 60,
+        3: 58,
+        12: 49,
+    }
+
+    # Nur die vorgesehenen Prognosehorizonte zulassen
+    if horizon not in expected_iterations:
+        raise ValueError(f"Ungültiger Prognosehorizont: h={horizon}")
 
     fig, ax = plt.subplots(figsize=FIGSIZE)
 
@@ -507,14 +525,18 @@ def create_error_origin_figure():
     for model_key in MODELS:
 
         # Rolling-Origin-Ergebnisse laden
-        results = load_rolling_origin_results(TABLE_PATH, model_key, horizon)
+        results = load_rolling_origin_results(
+            TABLE_PATH,
+            model_key,
+            horizon,
+        )
 
         # Erwartete Anzahl der Iterationen prüfen
-        if len(results) != expected_iterations:
+        if len(results) != expected_iterations[horizon]:
             raise ValueError(
                 f"{MODEL_NAMES[model_key]}, h={horizon}: "
                 f"{len(results)} statt "
-                f"{expected_iterations} Iterationen"
+                f"{expected_iterations[horizon]} Iterationen"
             )
 
         # Prognosefehler über Prognoseziele darstellen
@@ -536,13 +558,22 @@ def create_error_origin_figure():
         color="black",
     )
 
+    # Prognosehorizont kennzeichnen
+    ax.text(
+        0.02,
+        0.96,
+        f"h = {horizon}",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+    )
+
     # Achsen beschriften
     ax.set_xlabel("Prognoseziel")
     ax.set_ylabel("Prognosefehler")
 
     # Jahreszahlen auf x-Achse
     ax.xaxis.set_major_locator(mdates.YearLocator())
-
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
 
     # Gitternetz und Legende
@@ -551,7 +582,10 @@ def create_error_origin_figure():
     ax.legend()
 
     # Abbildung speichern
-    save_figure(fig, "figure_5_4_error_over_origins_h3.png")
+    save_figure(
+        fig,
+        f"figure_error_over_origins_h{horizon}.png",
+    )
 
 
 def get_ranking(metrics, horizon, metric):
@@ -867,7 +901,9 @@ def main():
     create_error_figure()
 
     # Fehlerverlauf über die 58 Rolling-Origin-Iterationen für h=3
-    create_error_origin_figure()
+    create_error_origin_figure(1)
+    create_error_origin_figure(3)
+    create_error_origin_figure(12)
 
     # Rangfolgen von Haupt- und Robustheitsanalyse vergleichen
     create_robustness_ranking(

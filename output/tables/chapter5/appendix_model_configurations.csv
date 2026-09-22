@@ -51,7 +51,7 @@ Robustheitsanalyse;SARIMA;Konstantenterm;Ja
 Robustheitsanalyse;SARIMA;Optimierungsverfahren;Nelder-Mead
 Robustheitsanalyse;SARIMA;Maximale Iterationen;10000
 Robustheitsanalyse;SARIMA;AIC;552,31
-Robustheitsanalyse;SARIMA;Dauer Spezifikationssuche (s);58,4
+Robustheitsanalyse;SARIMA;Dauer Spezifikationssuche (s);59,2
 Robustheitsanalyse;SARIMA;Ljung-Box-Statistik;3,47
 Robustheitsanalyse;SARIMA;Ljung-Box-p-Wert;0,902
 Robustheitsanalyse;SARIMA;Bewertung;Keine signifikante verbleibende Autokorrelation
