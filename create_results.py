@@ -273,16 +273,15 @@ def create_mae_figure(metrics):
 
 
 def create_dm_table():
-    """Erstellt Tabelle für Ergebnisse des Diebold-Mariano-Tests"""
+    """Erstellt die Tabelle für die Ergebnisse des Diebold-Mariano-Tests"""
 
-    # berechnete Testergebnisse laden
+    # Berechnete Testergebnisse laden
     results = pd.read_csv(DM_FILE)
-
-    # relevanten Spalten auswählen
+ 
+    # Relevante Spalten auswählen
     table = results[
         [
             "Prognosehorizont",
-            "Referenzmodell",
             "Vergleichsmodell",
             "DM-Statistik",
             "p-Wert",
@@ -291,32 +290,20 @@ def create_dm_table():
         ]
     ].copy()
 
-    # Referenz- und Vergleichsmodell in einer Spalte zusammenfassen
-    table["Vergleich"] = table["Vergleichsmodell"] + " vs. " + table["Referenzmodell"]
-
     # DM-Statistik auf drei Nachkommastellen runden
     table["DM-Statistik"] = table["DM-Statistik"].round(3)
 
     # p-Werte für die Darstellung formatieren
     table["p-Wert"] = table["p-Wert"].map(format_p_value)
 
-    table["Holm-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
-        format_p_value
+    table["Holm-korrigierter p-Wert"] = table[
+        "Holm-korrigierter p-Wert"
+    ].map(format_p_value)
+
+    save_table(
+        table,
+        "table_5_2_diebold_mariano.csv",
     )
-
-    # endgültig benötigten Tabellenspalten behalten
-    table = table[
-        [
-            "Prognosehorizont",
-            "Vergleich",
-            "DM-Statistik",
-            "p-Wert",
-            "Holm-korrigierter p-Wert",
-            "Signifikant (Holm)",
-        ]
-    ]
-
-    save_table(table, "table_5_2_diebold_mariano.csv")
 
 
 def create_forecast_figure(horizon):

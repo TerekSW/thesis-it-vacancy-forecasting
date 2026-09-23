@@ -178,9 +178,12 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
     model_path.mkdir(parents=True, exist_ok=True)
 
     metrics = []
+    runtime_rows = []
 
     # Modell für jeden Prognosehorizont evaluieren
     for horizon in HORIZONS:
+
+        start_time = perf_counter()
 
         results = rolling_origin(
             vacancies=vacancies,
@@ -189,6 +192,16 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
             initial_train_size=INITIAL_TRAINING_SIZE,
             horizon=horizon,
             checkpoint_path=create_checkpoint_name(model_key, horizon),
+        )
+
+        total_runtime = perf_counter() - start_time
+
+        runtime_rows.append(
+            {
+                "Modell": model_name,
+                "Prognosehorizont": horizon,
+                "Gesamtlaufzeit (Sekunden)": total_runtime,
+            }
         )
 
         # Prognosen auf ungültige Werte prüfen
@@ -233,6 +246,25 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
 
     # Fehlermaße speichern
     metrics_table.to_csv(model_path / "metrics.csv", index=False, float_format="%.4f")
+
+    # Gesamtlaufzeiten der einzelnen Prognosehorizonte speichern
+
+    runtime_table = pd.DataFrame(runtime_rows)
+
+    # Gesamtlaufzeit über alle drei Prognosehorizonte ergänzen
+    model_total_runtime = runtime_table["Gesamtlaufzeit (Sekunden)"].sum()
+
+    runtime_table.loc[len(runtime_table)] = {
+        "Modell": model_name,
+        "Prognosehorizont": "Gesamt",
+        "Gesamtlaufzeit (Sekunden)": model_total_runtime,
+    }
+
+    runtime_table.to_csv(
+        model_path / "runtime.csv",
+        index=False,
+        float_format="%.4f",
+    )
 
 
 def main():
