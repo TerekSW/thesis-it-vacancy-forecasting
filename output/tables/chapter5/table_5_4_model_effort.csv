@@ -1,8 +1,9 @@
 Kriterium;Naiv;SARIMA;Prophet;XGBoost
-Mittlere Laufzeit h=1 (s);< 0,001;1,846;0,189;3,528
-Mittlere Laufzeit h=3 (s);< 0,001;1,825;0,186;3,526
-Mittlere Laufzeit h=12 (s);< 0,001;1,661;0,206;3,482
-Separate Suchlaufzeit (s);-;41,263;-;In Iterationslaufzeit enthalten
+Mittlere Laufzeit h=1 (s);< 0,001;1,839;0,189;3,572
+Mittlere Laufzeit h=3 (s);< 0,001;1,811;0,187;3,566
+Mittlere Laufzeit h=12 (s);< 0,001;1,647;0,208;3,498
+Gesamtlaufzeit Hauptanalyse (s);0,161;296,260;32,563;592,718
+Separate Suchlaufzeit (s);-;41,085;-;In Iterationslaufzeit enthalten
 Modellsuche / Optimierung;Keine;64 Spezifikationen nach AIC;Keine separate Hyperparametersuche;50 Hyperparameterkombinationen
 Optimierungshäufigkeit;Keine;Auswahl einmalig, Schätzung je Iteration;Schätzung je Iteration;Random Search je Iteration
 Modellstruktur / Merkmale;Vorjahreswert;AR-, MA- und saisonale Komponenten;Trend, Changepoints und Saisonalität;17 Merkmale

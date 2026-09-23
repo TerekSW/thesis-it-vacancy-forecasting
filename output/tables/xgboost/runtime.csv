@@ -1,0 +1,5 @@
+Modell,Prognosehorizont,Gesamtlaufzeit (Sekunden)
+XGBoost,1,214.3626
+XGBoost,3,206.8958
+XGBoost,12,171.4600
+XGBoost,Gesamt,592.7184

@@ -11,7 +11,7 @@ Hauptanalyse;SARIMA;Konstantenterm;Ja
 Hauptanalyse;SARIMA;Optimierungsverfahren;Nelder-Mead
 Hauptanalyse;SARIMA;Maximale Iterationen;10000
 Hauptanalyse;SARIMA;AIC;895,95
-Hauptanalyse;SARIMA;Dauer Spezifikationssuche (s);41,3
+Hauptanalyse;SARIMA;Dauer Spezifikationssuche (s);41,1
 Hauptanalyse;SARIMA;Ljung-Box-Statistik;3,93
 Hauptanalyse;SARIMA;Ljung-Box-p-Wert;0,788
 Hauptanalyse;SARIMA;Bewertung;Keine signifikante verbleibende Autokorrelation

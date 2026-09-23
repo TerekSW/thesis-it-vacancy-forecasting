@@ -1,0 +1,5 @@
+Modell,Prognosehorizont,Gesamtlaufzeit (Sekunden)
+SARIMA,1,110.3895
+SARIMA,3,105.1019
+SARIMA,12,80.7691
+SARIMA,Gesamt,296.2605
