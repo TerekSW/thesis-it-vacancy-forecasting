@@ -6,5 +6,5 @@ Gesamtlaufzeit Hauptanalyse (s);0,161;296,260;32,563;592,718
 Separate Suchlaufzeit (s);-;41,085;-;In Iterationslaufzeit enthalten
 Modellsuche / Optimierung;Keine;64 Spezifikationen nach AIC;Keine separate Hyperparametersuche;50 Hyperparameterkombinationen
 Optimierungshäufigkeit;Keine;Auswahl einmalig, Schätzung je Iteration;Schätzung je Iteration;Random Search je Iteration
-Modellstruktur / Merkmale;Vorjahreswert;AR-, MA- und saisonale Komponenten;Trend, Changepoints und Saisonalität;17 Merkmale
-Nachvollziehbarkeit;Direkt aus Vorjahreswert ableitbar;Modellparameter explizit definiert;Trend- und Saisonkomponenten getrennt;Vorhersage durch Baumensemble
+Modellstruktur / Merkmale;Vorjahreswert;AR-, MA- und saisonale Komponenten;Trend, Changepoints und Saisonalität;Baumensemble, 17 Merkmale
+Nachvollziehbarkeit;unmittelbar ablesbar;Parameter einzeln interpretierbar;Komponenten getrennt darstellbar;Über Merkmalsbeiträge eingeschränkt nachvollziehbar
