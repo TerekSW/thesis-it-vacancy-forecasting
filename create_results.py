@@ -277,7 +277,7 @@ def create_dm_table():
 
     # Berechnete Testergebnisse laden
     results = pd.read_csv(DM_FILE)
- 
+
     # Relevante Spalten auswählen
     table = results[
         [
@@ -296,9 +296,9 @@ def create_dm_table():
     # p-Werte für die Darstellung formatieren
     table["p-Wert"] = table["p-Wert"].map(format_p_value)
 
-    table["Holm-korrigierter p-Wert"] = table[
-        "Holm-korrigierter p-Wert"
-    ].map(format_p_value)
+    table["Holm-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
+        format_p_value
+    )
 
     save_table(
         table,
@@ -361,7 +361,7 @@ def create_forecast_figure(horizon):
         va="top",
         fontsize=11,
     )
-    
+
     # Auf x-Achse nur Jahreszahlen anzeigen
     ax.xaxis.set_major_locator(mdates.YearLocator())
 
@@ -699,6 +699,20 @@ def get_sarima_search_time():
     return float(str(value.iloc[0]).replace(",", "."))
 
 
+def load_total_runtime(model_key):
+    """Lädt die gemessene Gesamtlaufzeit eines Modells"""
+
+    runtime_path = TABLE_PATH / model_key / "runtime.csv"
+    runtime = pd.read_csv(runtime_path)
+
+    total_row = runtime[runtime["Prognosehorizont"].astype(str) == "Gesamt"]
+
+    if total_row.empty:
+        raise ValueError(f"Keine Gesamtlaufzeit für {model_key} gefunden.")
+
+    return total_row["Gesamtlaufzeit (Sekunden)"].iloc[0]
+
+
 def create_effort_table():
     """Erstellt den Vergleich des Modellierungsaufwands"""
 
@@ -716,6 +730,14 @@ def create_effort_table():
 
             # Mittlere Laufzeit des Modells für den jeweiligen Horizont berechnen
             runtimes[model_key][horizon] = mean_runtime(model_key, horizon)
+            
+    # Gesamtlaufzeiten der Modelläufe
+    naive_total_runtime = load_total_runtime("seasonal_naive")
+    sarima_total_runtime = load_total_runtime("sarima")
+    prophet_total_runtime = load_total_runtime("prophet")
+    xgboost_total_runtime = load_total_runtime("xgboost") 
+            
+            
     # Kriterien als Zeilen und Modelle als Spalten darstellen.
     # Dadurch bleibt die Tabelle im Hochformat besser lesbar.
     table = pd.DataFrame(
@@ -724,6 +746,7 @@ def create_effort_table():
                 "Mittlere Laufzeit h=1 (s)",
                 "Mittlere Laufzeit h=3 (s)",
                 "Mittlere Laufzeit h=12 (s)",
+                "Gesamtlaufzeit Hauptanalyse (s)",
                 "Separate Suchlaufzeit (s)",
                 "Modellsuche / Optimierung",
                 "Optimierungshäufigkeit",
@@ -734,6 +757,7 @@ def create_effort_table():
                 format_runtime(runtimes["seasonal_naive"][1]),
                 format_runtime(runtimes["seasonal_naive"][3]),
                 format_runtime(runtimes["seasonal_naive"][12]),
+                format_runtime(naive_total_runtime),
                 "-",
                 "Keine",
                 "Keine",
@@ -744,6 +768,8 @@ def create_effort_table():
                 format_runtime(runtimes["sarima"][1]),
                 format_runtime(runtimes["sarima"][3]),
                 format_runtime(runtimes["sarima"][12]),
+                format_runtime(sarima_total_runtime),
+                
                 # Einmalige Rastersuche über 64 SARIMA-Spezifikationen
                 format_runtime(get_sarima_search_time()),
                 "64 Spezifikationen nach AIC",
@@ -755,6 +781,7 @@ def create_effort_table():
                 format_runtime(runtimes["prophet"][1]),
                 format_runtime(runtimes["prophet"][3]),
                 format_runtime(runtimes["prophet"][12]),
+                format_runtime(prophet_total_runtime),
                 "-",
                 "Keine separate Hyperparametersuche",
                 "Schätzung je Iteration",
@@ -765,6 +792,7 @@ def create_effort_table():
                 format_runtime(runtimes["xgboost"][1]),
                 format_runtime(runtimes["xgboost"][3]),
                 format_runtime(runtimes["xgboost"][12]),
+                format_runtime(xgboost_total_runtime),
                 "In Iterationslaufzeit enthalten",
                 "50 Hyperparameterkombinationen",
                 "Random Search je Iteration",
