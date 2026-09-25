@@ -762,7 +762,7 @@ def create_effort_table():
                 "Keine",
                 "Keine",
                 "Vorjahreswert",
-                "unmittelbar ablesbar",
+                "Direkt aus Vorjahreswert ableitbar",
             ],
             "SARIMA": [
                 format_runtime(runtimes["sarima"][1]),
@@ -775,7 +775,7 @@ def create_effort_table():
                 "64 Spezifikationen nach AIC",
                 "Auswahl einmalig, Schätzung je Iteration",
                 "AR-, MA- und saisonale Komponenten",
-                "Parameter einzeln interpretierbar",
+                "Modellaufbau klar nachvollziehbar",
             ],
             "Prophet": [
                 format_runtime(runtimes["prophet"][1]),
@@ -786,7 +786,7 @@ def create_effort_table():
                 "Keine separate Hyperparametersuche",
                 "Schätzung je Iteration",
                 "Trend, Changepoints und Saisonalität",
-                "Komponenten getrennt darstellbar",
+                "Trend- und Saisonkomponenten getrennt darstellbar",
             ],
             "XGBoost": [
                 format_runtime(runtimes["xgboost"][1]),
@@ -797,7 +797,7 @@ def create_effort_table():
                 "50 Hyperparameterkombinationen",
                 "Random Search je Iteration",
                 "Baumensemble, 17 Merkmale",
-                "Über Merkmalsbeiträge eingeschränkt nachvollziehbar",
+                "Komplexer Modellaufbau mit vielen Entscheidungsbäumen",
             ],
         }
     )

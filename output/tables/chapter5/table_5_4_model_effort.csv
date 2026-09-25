@@ -7,4 +7,4 @@ Separate Suchlaufzeit (s);-;41,085;-;In Iterationslaufzeit enthalten
 Modellsuche / Optimierung;Keine;64 Spezifikationen nach AIC;Keine separate Hyperparametersuche;50 Hyperparameterkombinationen
 Optimierungshäufigkeit;Keine;Auswahl einmalig, Schätzung je Iteration;Schätzung je Iteration;Random Search je Iteration
 Modellstruktur / Merkmale;Vorjahreswert;AR-, MA- und saisonale Komponenten;Trend, Changepoints und Saisonalität;Baumensemble, 17 Merkmale
-Nachvollziehbarkeit;unmittelbar ablesbar;Parameter einzeln interpretierbar;Komponenten getrennt darstellbar;Über Merkmalsbeiträge eingeschränkt nachvollziehbar
+Nachvollziehbarkeit;Direkt aus Vorjahreswert ableitbar;Modellaufbau klar nachvollziehbar;Trend- und Saisonkomponenten getrennt darstellbar;Komplexer Modellaufbau mit vielen Entscheidungsbäumen
