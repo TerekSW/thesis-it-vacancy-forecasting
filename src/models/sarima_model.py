@@ -74,7 +74,7 @@ def fit_sarima(train, order, seasonal_order):
         )
 
         try:
-            # SARIMA-Modell mit dem Nelder-Mead-Verfahren schätzen
+            # Parameterschätzung mittels Maximum-Likelihood mit Nelder-Mead-Optimierung
             fitted_model = model.fit(
                 disp=False,
                 method="nm",

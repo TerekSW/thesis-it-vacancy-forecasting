@@ -44,7 +44,7 @@ MIN_SEGMENT_LENGTH = 24
 SENSITIVITY_MIN_SEGMENT_LENGTHS = [12, 24, 36]
 
 # Maximum zu schätzende Bruchzeitpunkte
-MAX_BREAKS = 4
+MAX_BREAKS = 3
 
 # Straffaktor 0.299 * log(n)^2.1
 LWZ_COEFFICIENT = 0.299
@@ -218,9 +218,11 @@ def bai_perron_analysis(data, min_segment_length=MIN_SEGMENT_LENGTH):
     n = len(data)
 
     # Maximale mögliche Bruchanzahl abhängig von der Mindestsegmentlänge bestimmen
+    # mehr als eine zulässige Segmentierung möglich
+    # Vermeidung erzwungene Lösung ohne freie Bruchpunktschätzung
     max_admissible_breaks = min(
         MAX_BREAKS,
-        n // min_segment_length - 1,
+        (n - 1) // min_segment_length - 1,
     )
 
     # Ergebnisse für unterschiedliche Anzahlen von Strukturbrüchen
@@ -377,6 +379,7 @@ def save_bai_perron_results(results, best_result):
     # Ergebnisstabelle erstellen
     bai_perron_output = pd.DataFrame(
         {
+            "Mindestsegmentlänge": [MIN_SEGMENT_LENGTH] * len(results),
             "Anzahl Brüche": [result["break_count"] for result in results],
             "Bruchdaten": break_dates,
             "RSS": [result["rss"] for result in results],

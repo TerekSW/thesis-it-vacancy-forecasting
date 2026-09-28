@@ -75,7 +75,7 @@ EXPECTED_ITERATIONS = {
 # Zu evaluierende Prognosemodelle
 MODELS = {
     "seasonal_naive": {
-        "name": "Saisonales Naive-Modell",
+        "name": "Saisonales Naiv-Modell",
         "forecast_function": forecast_seasonal_naive,
     }
 }
@@ -292,7 +292,7 @@ def main():
     # Konfigurationen der Prognosemodelle
     configurations = {
         "seasonal_naive": (
-            "Saisonales Naive-Modell",
+            "Saisonales Naiv-Modell",
             {
                 "Saisonlänge": SEASONAL_PERIOD,
             },

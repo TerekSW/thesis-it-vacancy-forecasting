@@ -48,7 +48,7 @@ EXPECTED_ITERATIONS = {1: 60, 3: 58, 12: 49}
 # Zu evaluierende Prognosemodelle
 MODELS = {
     "seasonal_naive": {
-        "name": "Saisonales Naive-Modell",
+        "name": "Saisonales Naiv-Modell",
         "forecast_function": forecast_seasonal_naive,
     }
 }
@@ -93,7 +93,7 @@ def save_model_configuration(model_key, model_name, configuration):
 
 
 def verify_seasonal_naive(vacancies):
-    """Überprüft das Rolling-Origin-Verfahren am saisonalen Naive-Modell"""
+    """Überprüft das Rolling-Origin-Verfahren am saisonalen Naiv-Modell"""
 
     for horizon in HORIZONS:
 
@@ -278,7 +278,7 @@ def main():
     # Für saisonales Naive-Modell configuration.csv speichern
     save_model_configuration(
         model_key="seasonal_naive",
-        model_name="Saisonales Naive-Modell",
+        model_name="Saisonales Naiv-Modell",
         configuration={"Saisonlänge": SEASONAL_PERIOD},
     )
 

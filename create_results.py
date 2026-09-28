@@ -31,7 +31,7 @@ MODELS = ["seasonal_naive", "sarima", "prophet", "xgboost"]
 HORIZONS = [1, 3, 12]
 
 MODEL_NAMES = {
-    "seasonal_naive": "Saisonales Naive-Modell",
+    "seasonal_naive": "Saisonales Naiv-Modell",
     "sarima": "SARIMA",
     "prophet": "Prophet",
     "xgboost": "XGBoost",

@@ -42,7 +42,7 @@ COMPARISON_MODELS = ["sarima", "prophet", "xgboost"]
 
 # Ergebnistabelle
 MODEL_NAMES = {
-    "seasonal_naive": "Saisonales Naive-Modell",
+    "seasonal_naive": "Saisonales Naiv-Modell",
     "sarima": "SARIMA",
     "prophet": "Prophet",
     "xgboost": "XGBoost",
