@@ -7,9 +7,9 @@
 
 ## Filtereinstellungen
 
--Zeilen: Berichtsmonat, Berufshauptgruppe 2010 - 2-Steller
--Spalten: Bestand gemeldeter Arbeitsstellen
--Berufshauptgruppe: 43 Informatik- und andere IKT-Berufe
+-Dimensionen: Berichtsmonat, Berufshauptgruppe 2010 - 2-Steller
+-Kennzahlen: Bestand gemeldeter Arbeitsstellen
+-Zeilen: Berichtsmonat, 43 Informatik- und andere IKT-Berufe
 -Zeitraum: Januar 2016 bis Dezember 2025
 -Ergebnis: 120 Beobachtungen, lückenlos
 
