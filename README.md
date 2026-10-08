@@ -2,4 +2,4 @@
 Comparing SARIMA, Prophet and XGBoost for forecasting reported IT job vacancies in Germany
 
 
-Code-Freeze am 23.09.2026
+Code-Freeze am 08.10.2026
