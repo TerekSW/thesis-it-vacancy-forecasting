@@ -22,6 +22,7 @@ import pandas as pd
 
 from src.evaluation.metrics import calculate_metrics
 from src.evaluation.rolling_origin import rolling_origin
+from src.models.naive_model import forecast_naive
 from src.models.prophet_model import (
     DAILY_SEASONALITY,
     GROWTH,
@@ -277,6 +278,31 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
     )
 
 
+def run_naive_only():
+    """Führt ausschließlich die Robustheitsanalyse des einfachen Naiv-Modells aus."""
+
+    # Vollständige Zeitreihe laden
+    vacancies = load_series(DATA_PATH)
+
+    # Robustheitszeitraum Januar 2021 bis Dezember 2025 auswählen
+    robustness_vacancies, _ = prepare_robustness_data(vacancies)
+
+    # Konfiguration des einfachen Naiv-Modells speichern
+    save_model_configuration(
+        model_key="naive",
+        model_name="Einfaches Naiv-Modell",
+        configuration={"Prognoseverfahren": "Letzter bekannter Wert"},
+    )
+
+    # Einfaches Naiv-Modell für alle drei Horizonte evaluieren
+    evaluate_model(
+        vacancies=robustness_vacancies,
+        model_key="naive",
+        model_name="Einfaches Naiv-Modell",
+        forecast_function=forecast_naive,
+    )
+
+
 def main():
 
     # Zeitreihe laden
@@ -361,4 +387,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_naive_only()

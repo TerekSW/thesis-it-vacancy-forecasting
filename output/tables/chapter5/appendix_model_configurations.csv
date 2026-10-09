@@ -1,4 +1,5 @@
 Analyse;Modell;Parameter;Wert
+Hauptanalyse;Einfaches Naiv-Modell;Prognoseverfahren;Letzter bekannter Wert
 Hauptanalyse;Saisonales Naive-Modell;Saisonlänge;12
 Hauptanalyse;SARIMA;p;2
 Hauptanalyse;SARIMA;d;0
@@ -39,7 +40,8 @@ Hauptanalyse;XGBoost;learning_rate;[0.01, 0.05, 0.1, 0.2]
 Hauptanalyse;XGBoost;subsample;[0.7, 0.8, 0.9, 1.0]
 Hauptanalyse;XGBoost;colsample_bytree;[0.7, 0.8, 0.9, 1.0]
 Hauptanalyse;XGBoost;min_child_weight;[1, 3, 5]
-Robustheitsanalyse;Saisonales Naive-Modell;Saisonlänge;12
+Robustheitsanalyse;Einfaches Naiv-Modell;Prognoseverfahren;Letzter bekannter Wert
+Robustheitsanalyse;Saisonales Naiv-Modell;Saisonlänge;12
 Robustheitsanalyse;SARIMA;p;2
 Robustheitsanalyse;SARIMA;d;0
 Robustheitsanalyse;SARIMA;q;1
@@ -51,7 +53,7 @@ Robustheitsanalyse;SARIMA;Konstantenterm;Ja
 Robustheitsanalyse;SARIMA;Optimierungsverfahren;Nelder-Mead
 Robustheitsanalyse;SARIMA;Maximale Iterationen;10000
 Robustheitsanalyse;SARIMA;AIC;552,31
-Robustheitsanalyse;SARIMA;Dauer Spezifikationssuche (s);59,2
+Robustheitsanalyse;SARIMA;Dauer Spezifikationssuche (s);65,1
 Robustheitsanalyse;SARIMA;Ljung-Box-Statistik;3,47
 Robustheitsanalyse;SARIMA;Ljung-Box-p-Wert;0,902
 Robustheitsanalyse;SARIMA;Bewertung;Keine signifikante verbleibende Autokorrelation

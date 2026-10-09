@@ -43,6 +43,7 @@ COMPARISON_MODELS = ["sarima", "prophet", "xgboost"]
 # Ergebnistabelle
 MODEL_NAMES = {
     "seasonal_naive": "Saisonales Naiv-Modell",
+    "naive": "Einfaches Naiv-Modell",
     "sarima": "SARIMA",
     "prophet": "Prophet",
     "xgboost": "XGBoost",
@@ -206,7 +207,7 @@ def diebold_mariano_test(reference_errors, model_errors, horizon):
     }
 
 
-def run_dm_tests(results_path):
+def run_dm_tests(results_path, reference_model=REFERENCE_MODEL):
     """Führt Diebold-Mariano-Tests für alle Prognosehorizonte durch"""
 
     results = []
@@ -214,12 +215,11 @@ def run_dm_tests(results_path):
     # Prognosehorizonte getrennt untersuchen
     for horizon in HORIZONS:
 
-        # Prognosefehler des saisonalen Naive-Modells laden
-        reference_results = load_forecast_errors(results_path, REFERENCE_MODEL, horizon)
-
+        # Prognosefehler des gewählten Referenzmodells laden
+        reference_results = load_forecast_errors(results_path, reference_model, horizon)
         horizon_results = []
 
-        # SARIMA, Prophet und XGBoost mit Referenzmodell vergleichen
+        # SARIMA, Prophet und XGBoost mit dem gewählten Referenzmodell vergleichen
         for model in COMPARISON_MODELS:
 
             # Prognosefehler des Vergleichsmodells laden
@@ -239,7 +239,7 @@ def run_dm_tests(results_path):
             horizon_results.append(
                 {
                     "Prognosehorizont": horizon,
-                    "Referenzmodell": MODEL_NAMES[REFERENCE_MODEL],
+                    "Referenzmodell": MODEL_NAMES[reference_model],
                     "Vergleichsmodell": MODEL_NAMES[model],
                     "Anzahl Prognosen": dm_result["n"],
                     "Mittlere Verlustdifferenz": dm_result["mean_loss_differential"],
@@ -287,6 +287,34 @@ def save_dm_results(results, output_path, filename):
     )
 
 
+def run_naive_dm_tests():
+    """Vergleicht die Prognosemodelle mit dem einfachen Naiv-Modell."""
+
+    # Hauptanalyse mit einfachem Naiv-Modell als Referenz
+    main_results = run_dm_tests(
+        results_path=TABLE_PATH,
+        reference_model="naive",
+    )
+
+    save_dm_results(
+        main_results,
+        INFERENCE_PATH,
+        "diebold_mariano_holm_naive.csv",
+    )
+
+    # Robustheitsanalyse mit einfachem Naiv-Modell als Referenz
+    robustness_results = run_dm_tests(
+        results_path=ROBUSTNESS_PATH,
+        reference_model="naive",
+    )
+
+    save_dm_results(
+        robustness_results,
+        INFERENCE_PATH,
+        "diebold_mariano_holm_naive_robustness.csv",
+    )
+
+
 def main():
 
     main_results = run_dm_tests(results_path=TABLE_PATH)
@@ -307,5 +335,6 @@ def main():
         "diebold_mariano_holm_robustness.csv",
     )
 
+
 if __name__ == "__main__":
-    main()
+    run_naive_dm_tests()

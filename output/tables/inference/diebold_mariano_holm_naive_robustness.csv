@@ -1,0 +1,10 @@
+Prognosehorizont,Referenzmodell,Vergleichsmodell,Anzahl Prognosen,Mittlere Verlustdifferenz,DM-Statistik,p-Wert,Holm-korrigierter p-Wert,Signifikant (Holm)
+1,Einfaches Naiv-Modell,SARIMA,24,-112018.608912,-1.694557,0.103659,0.118904,Nein
+1,Einfaches Naiv-Modell,Prophet,24,256799.334713,1.982845,0.059452,0.118904,Nein
+1,Einfaches Naiv-Modell,XGBoost,24,358957.669871,2.386523,0.025623,0.076868,Nein
+3,Einfaches Naiv-Modell,SARIMA,22,-595840.569193,-1.870595,0.075404,0.226212,Nein
+3,Einfaches Naiv-Modell,Prophet,22,9730.285468,0.019740,0.984437,0.984437,Nein
+3,Einfaches Naiv-Modell,XGBoost,22,1220400.484674,1.507346,0.146619,0.293238,Nein
+12,Einfaches Naiv-Modell,SARIMA,13,-11182658.943060,-0.480714,0.639365,1.000000,Nein
+12,Einfaches Naiv-Modell,Prophet,13,-8762989.194671,-0.238609,0.815435,1.000000,Nein
+12,Einfaches Naiv-Modell,XGBoost,13,514935.755712,0.013011,0.989833,1.000000,Nein

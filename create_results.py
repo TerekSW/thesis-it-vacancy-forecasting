@@ -26,11 +26,15 @@ OUTPUT_FIGURE_PATH = Path("output/figures/chapter5")
 DM_FILE = INFERENCE_PATH / "diebold_mariano_holm.csv"
 DM_ROBUSTNESS_FILE = INFERENCE_PATH / "diebold_mariano_holm_robustness.csv"
 
+DM_NAIVE_FILE = INFERENCE_PATH / "diebold_mariano_holm_naive.csv"
+DM_NAIVE_ROBUSTNESS_FILE = INFERENCE_PATH / "diebold_mariano_holm_naive_robustness.csv"
+
 # Modelle und Prognosehorizonte
-MODELS = ["seasonal_naive", "sarima", "prophet", "xgboost"]
+MODELS = ["naive", "seasonal_naive", "sarima", "prophet", "xgboost"]
 HORIZONS = [1, 3, 12]
 
 MODEL_NAMES = {
+    "naive": "Einfaches Naiv-Modell",
     "seasonal_naive": "Saisonales Naiv-Modell",
     "sarima": "SARIMA",
     "prophet": "Prophet",
@@ -38,17 +42,20 @@ MODEL_NAMES = {
 }
 
 MODEL_SHORT_NAMES = {
-    "seasonal_naive": "Naiv",
+    "naive": "Naiv",
+    "seasonal_naive": "Saisonal naiv",
     "sarima": "SARIMA",
     "prophet": "Prophet",
     "xgboost": "XGBoost",
 }
+
 
 FIGSIZE = (10, 5)
 DPI = 600
 
 # Einheitliche Modellfarben
 MODEL_COLORS = {
+    "naive": "tab:purple",
     "seasonal_naive": "tab:gray",
     "sarima": "tab:blue",
     "prophet": "tab:orange",
@@ -252,6 +259,8 @@ def create_mae_figure(metrics):
             linewidth=2,
             label=MODEL_SHORT_NAMES[model_key],
             color=MODEL_COLORS[model_key],
+            linestyle="--" if model_key == "naive" else "-",
+            zorder=4 if model_key == "naive" else 2,
         )
 
     # Achsen beschriften
@@ -273,37 +282,48 @@ def create_mae_figure(metrics):
 
 
 def create_dm_table():
-    """Erstellt die Tabelle für die Ergebnisse des Diebold-Mariano-Tests"""
+    """Erstellt die DM-Tabelle für beide Referenzmodelle."""
 
-    # Berechnete Testergebnisse laden
-    results = pd.read_csv(DM_FILE)
+    # Ergebnisse gegen beide Referenzmodelle laden
+    seasonal_results = pd.read_csv(DM_FILE)
+    naive_results = pd.read_csv(DM_NAIVE_FILE)
 
-    # Relevante Spalten auswählen
-    table = results[
-        [
-            "Prognosehorizont",
-            "Vergleichsmodell",
-            "DM-Statistik",
-            "p-Wert",
-            "Holm-korrigierter p-Wert",
-            "Signifikant (Holm)",
-        ]
-    ].copy()
+    # Ergebnisse zusammenführen
+    results = pd.concat(
+        [seasonal_results, naive_results],
+        ignore_index=True,
+    )
 
-    # DM-Statistik auf drei Nachkommastellen runden
+    # Tabelle formatieren und speichern
+    table = format_dm_table(results)
+
+    save_table(table, "table_5_2_diebold_mariano.csv")
+
+
+def format_dm_table(results):
+    """Formatiert die DM-Ergebnisse für beide Referenzmodelle."""
+
+    # Benötigte Spalten übernehmen
+    columns = [
+        "Prognosehorizont",
+        "Referenzmodell",
+        "Vergleichsmodell",
+        "DM-Statistik",
+        "p-Wert",
+        "Holm-korrigierter p-Wert",
+        "Signifikant (Holm)",
+    ]
+
+    table = results[columns].copy()
+
+    # Teststatistik und p-Werte formatieren
     table["DM-Statistik"] = table["DM-Statistik"].round(3)
-
-    # p-Werte für die Darstellung formatieren
     table["p-Wert"] = table["p-Wert"].map(format_p_value)
-
     table["Holm-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
         format_p_value
     )
 
-    save_table(
-        table,
-        "table_5_2_diebold_mariano.csv",
-    )
+    return table
 
 
 def create_forecast_figure(horizon):
@@ -337,14 +357,16 @@ def create_forecast_figure(horizon):
         color="black",
     )
 
-    # Prognoseverläufe der vier Modelle ergänzen
+    # Prognoseverläufe aller Modelle darstellen
     for model_key in MODELS:
-
         ax.plot(
             data["Prognoseziel"],
             data[MODEL_SHORT_NAMES[model_key]],
             label=MODEL_SHORT_NAMES[model_key],
             color=MODEL_COLORS[model_key],
+            linestyle="--" if model_key == "naive" else "-",
+            linewidth=2 if model_key == "naive" else 1.5,
+            zorder=4 if model_key == "naive" else 2,
         )
 
     # Achsen beschriften
@@ -400,7 +422,7 @@ def create_error_figure():
     # h=1 und h=12 jeweils in eigenen Panel darstellen
     for ax, horizon in zip(axes, [1, 12]):
 
-        # Fehlerverteilungen vier Modelle darstellen
+        # Fehlerverteilungen der Modelle darstellen
         boxplot = ax.boxplot(
             get_errors(horizon),
             showmeans=True,
@@ -423,7 +445,7 @@ def create_error_figure():
 
             box.set_alpha(0.55)
 
-        # Positionen der vier Modelle auf der x-Achse setzen
+        # Positionen der Modelle auf der x-Achse setzen
         ax.set_xticks(range(1, len(MODELS) + 1))
 
         # Kurze Modellnamen als Beschriftung verwenden
@@ -532,7 +554,9 @@ def create_error_origin_figure(horizon):
             results["Prognosefehler"],
             label=MODEL_SHORT_NAMES[model_key],
             color=MODEL_COLORS[model_key],
-            linewidth=1.5,
+            linewidth=2 if model_key == "naive" else 1.5,
+            linestyle="--" if model_key == "naive" else "-",
+            zorder=4 if model_key == "naive" else 2,
         )
 
     # Nulllinie:
@@ -576,15 +600,35 @@ def create_error_origin_figure(horizon):
 
 
 def get_ranking(metrics, horizon, metric):
-    """Ermittelt die Modellrangfolge für ein Fehlerkennzahl"""
+    """Ermittelt die Modellrangfolge und berücksichtigt Gleichstände."""
 
-    # Nur Ergebnisse des gewünschten Horizonts auswählen
-    data = metrics[metrics["Prognosehorizont"] == horizon]
+    # Ergebnisse des gewünschten Horizonts auswählen
+    data = metrics[metrics["Prognosehorizont"] == horizon].copy()
 
-    # Kleine Fehlerwerte entsprechen besseren Rangposition
+    # Modelle nach Prognosefehler sortieren
     data = data.sort_values(metric)
 
-    # Kurze Modellnamen in Rangfolge zurückgeben
+    # Beide Naiv-Modelle sind bei h=12 gleichwertig
+    if horizon == 12:
+        naive_value = data.loc[data["model_key"] == "naive", metric].iloc[0]
+
+        seasonal_value = data.loc[data["model_key"] == "seasonal_naive", metric].iloc[0]
+
+        if abs(naive_value - seasonal_value) < 1e-6:
+            ranking = []
+            tie_added = False
+
+            for model_key in data["model_key"]:
+                if model_key in ("naive", "seasonal_naive"):
+                    if not tie_added:
+                        ranking.append("Naiv = Saisonal naiv")
+                        tie_added = True
+                else:
+                    ranking.append(MODEL_SHORT_NAMES[model_key])
+
+            return ranking
+
+    # Rangfolge ohne Gleichstand
     return [MODEL_SHORT_NAMES[model_key] for model_key in data["model_key"]]
 
 
@@ -624,36 +668,25 @@ def create_robustness_ranking(main_metrics, robustness_metrics):
 
 
 def create_robustness_dm_appendix():
-    """Speichert die DM-Ergebnisse der Robustheitsanalyse"""
+    """Erstellt die DM-Tabelle der Robustheitsanalyse."""
 
-    results = pd.read_csv(DM_ROBUSTNESS_FILE)
+    # Ergebnisse gegen beide Referenzmodelle laden
+    seasonal_results = pd.read_csv(DM_ROBUSTNESS_FILE)
+    naive_results = pd.read_csv(DM_NAIVE_ROBUSTNESS_FILE)
 
-    # Relevante Testergebnisse auswählen
-    table = results[
-        [
-            "Prognosehorizont",
-            "Referenzmodell",
-            "Vergleichsmodell",
-            "DM-Statistik",
-            "p-Wert",
-            "Holm-korrigierter p-Wert",
-            "Signifikant (Holm)",
-        ]
-    ].copy()
-
-    # Modellvergleich zusammenfassen
-    table["Vergleich"] = table["Vergleichsmodell"] + " vs. " + table["Referenzmodell"]
-
-    # Teststatistik und p-Werte formatieren
-    table["DM-Statistik"] = table["DM-Statistik"].round(3)
-
-    table["p-Wert"] = table["p-Wert"].map(format_p_value)
-
-    table["Holm-korrigierter p-Wert"] = table["Holm-korrigierter p-Wert"].map(
-        format_p_value
+    # Ergebnisse zusammenführen
+    results = pd.concat(
+        [seasonal_results, naive_results],
+        ignore_index=True,
     )
 
-    # endgültig benötigten Tabellenspalten behalten
+    # Ergebnisse formatieren
+    table = format_dm_table(results)
+
+    # Vergleichsmodelle eindeutig bezeichnen
+    table["Vergleich"] = table["Vergleichsmodell"] + " vs. " + table["Referenzmodell"]
+
+    # Benötigte Spalten auswählen
     table = table[
         [
             "Prognosehorizont",
@@ -730,14 +763,14 @@ def create_effort_table():
 
             # Mittlere Laufzeit des Modells für den jeweiligen Horizont berechnen
             runtimes[model_key][horizon] = mean_runtime(model_key, horizon)
-            
+
     # Gesamtlaufzeiten der Modelläufe
-    naive_total_runtime = load_total_runtime("seasonal_naive")
+    naive_total_runtime = load_total_runtime("naive")
+    seasonal_naive_total_runtime = load_total_runtime("seasonal_naive")
     sarima_total_runtime = load_total_runtime("sarima")
     prophet_total_runtime = load_total_runtime("prophet")
-    xgboost_total_runtime = load_total_runtime("xgboost") 
-            
-            
+    xgboost_total_runtime = load_total_runtime("xgboost")
+
     # Kriterien als Zeilen und Modelle als Spalten darstellen.
     # Dadurch bleibt die Tabelle im Hochformat besser lesbar.
     table = pd.DataFrame(
@@ -754,10 +787,21 @@ def create_effort_table():
                 "Nachvollziehbarkeit",
             ],
             "Naiv": [
+                format_runtime(runtimes["naive"][1]),
+                format_runtime(runtimes["naive"][3]),
+                format_runtime(runtimes["naive"][12]),
+                format_runtime(naive_total_runtime),
+                "-",
+                "Keine",
+                "Keine",
+                "Letzter bekannter Wert",
+                "Direkt aus dem letzten Wert ableitbar",
+            ],
+            "Saisonal naiv": [
                 format_runtime(runtimes["seasonal_naive"][1]),
                 format_runtime(runtimes["seasonal_naive"][3]),
                 format_runtime(runtimes["seasonal_naive"][12]),
-                format_runtime(naive_total_runtime),
+                format_runtime(seasonal_naive_total_runtime),
                 "-",
                 "Keine",
                 "Keine",
@@ -769,7 +813,6 @@ def create_effort_table():
                 format_runtime(runtimes["sarima"][3]),
                 format_runtime(runtimes["sarima"][12]),
                 format_runtime(sarima_total_runtime),
-                
                 # Einmalige Rastersuche über 64 SARIMA-Spezifikationen
                 format_runtime(get_sarima_search_time()),
                 "64 Spezifikationen nach AIC",

@@ -1,13 +1,16 @@
 Prognosehorizont;Modell;MAE;RMSE;MAPE (%);Mean Error
-1;Saisonales Naive-Modell;3938;4286;22,2;-639
+1;Einfaches Naiv-Modell;457;565;2,5;-44
+1;Saisonales Naiv-Modell;3938;4286;22,2;-639
 1;SARIMA;334;443;1,8;76
 1;Prophet;3510;3852;20,0;-350
 1;XGBoost;547;706;3,0;13
-3;Saisonales Naive-Modell;3994;4337;22,5;-581
+3;Einfaches Naiv-Modell;1181;1374;6,6;-167
+3;Saisonales Naiv-Modell;3994;4337;22,5;-581
 3;SARIMA;700;957;3,9;184
 3;Prophet;4163;4565;23,8;-400
 3;XGBoost;1255;1518;7,0;-67
-12;Saisonales Naive-Modell;4052;4364;23,2;-1301
+12;Einfaches Naiv-Modell;4052;4364;23,2;-1301
+12;Saisonales Naiv-Modell;4052;4364;23,2;-1301
 12;SARIMA;2440;2974;13,5;634
 12;Prophet;6953;7730;40,9;-1166
 12;XGBoost;4342;4657;24,9;-822

@@ -1,10 +1,10 @@
-Kriterium;Naiv;SARIMA;Prophet;XGBoost
-Mittlere Laufzeit h=1 (s);< 0,001;1,839;0,189;3,572
-Mittlere Laufzeit h=3 (s);< 0,001;1,811;0,187;3,566
-Mittlere Laufzeit h=12 (s);< 0,001;1,647;0,208;3,498
-Gesamtlaufzeit Hauptanalyse (s);0,161;296,260;32,563;592,718
-Separate Suchlaufzeit (s);-;41,085;-;In Iterationslaufzeit enthalten
-Modellsuche / Optimierung;Keine;64 Spezifikationen nach AIC;Keine separate Hyperparametersuche;50 Hyperparameterkombinationen
-Optimierungshäufigkeit;Keine;Auswahl einmalig, Schätzung je Iteration;Schätzung je Iteration;Random Search je Iteration
-Modellstruktur / Merkmale;Vorjahreswert;AR-, MA- und saisonale Komponenten;Trend, Changepoints und Saisonalität;Baumensemble, 17 Merkmale
-Nachvollziehbarkeit;Direkt aus Vorjahreswert ableitbar;Modellaufbau klar nachvollziehbar;Trend- und Saisonkomponenten getrennt darstellbar;Komplexer Modellaufbau mit vielen Entscheidungsbäumen
+Kriterium;Naiv;Saisonal naiv;SARIMA;Prophet;XGBoost
+Mittlere Laufzeit h=1 (s);< 0,001;< 0,001;1,839;0,189;3,572
+Mittlere Laufzeit h=3 (s);< 0,001;< 0,001;1,811;0,187;3,566
+Mittlere Laufzeit h=12 (s);< 0,001;< 0,001;1,647;0,208;3,498
+Gesamtlaufzeit Hauptanalyse (s);0,169;0,161;296,260;32,563;592,718
+Separate Suchlaufzeit (s);-;-;41,085;-;In Iterationslaufzeit enthalten
+Modellsuche / Optimierung;Keine;Keine;64 Spezifikationen nach AIC;Keine separate Hyperparametersuche;50 Hyperparameterkombinationen
+Optimierungshäufigkeit;Keine;Keine;Auswahl einmalig, Schätzung je Iteration;Schätzung je Iteration;Random Search je Iteration
+Modellstruktur / Merkmale;Letzter bekannter Wert;Vorjahreswert;AR-, MA- und saisonale Komponenten;Trend, Changepoints und Saisonalität;Baumensemble, 17 Merkmale
+Nachvollziehbarkeit;Direkt aus dem letzten Wert ableitbar;Direkt aus Vorjahreswert ableitbar;Modellaufbau klar nachvollziehbar;Trend- und Saisonkomponenten getrennt darstellbar;Komplexer Modellaufbau mit vielen Entscheidungsbäumen

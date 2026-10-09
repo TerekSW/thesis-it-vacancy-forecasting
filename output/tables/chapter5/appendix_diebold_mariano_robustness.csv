@@ -1,10 +1,19 @@
 Prognosehorizont;Vergleich;DM-Statistik;p-Wert;Holm-korrigierter p-Wert;Signifikant (Holm)
-1;SARIMA vs. Saisonales Naive-Modell;-11,116;< 0,001;< 0,001;Ja
-1;Prophet vs. Saisonales Naive-Modell;-10,981;< 0,001;< 0,001;Ja
-1;XGBoost vs. Saisonales Naive-Modell;-10,991;< 0,001;< 0,001;Ja
-3;SARIMA vs. Saisonales Naive-Modell;-5,526;< 0,001;< 0,001;Ja
-3;Prophet vs. Saisonales Naive-Modell;-5,483;< 0,001;< 0,001;Ja
-3;XGBoost vs. Saisonales Naive-Modell;-4,693;< 0,001;< 0,001;Ja
-12;SARIMA vs. Saisonales Naive-Modell;-0,481;0,639;1,000;Nein
-12;Prophet vs. Saisonales Naive-Modell;-0,239;0,815;1,000;Nein
-12;XGBoost vs. Saisonales Naive-Modell;0,013;0,990;1,000;Nein
+1;SARIMA vs. Saisonales Naiv-Modell;-11,116;< 0,001;< 0,001;Ja
+1;Prophet vs. Saisonales Naiv-Modell;-10,981;< 0,001;< 0,001;Ja
+1;XGBoost vs. Saisonales Naiv-Modell;-10,991;< 0,001;< 0,001;Ja
+3;SARIMA vs. Saisonales Naiv-Modell;-5,526;< 0,001;< 0,001;Ja
+3;Prophet vs. Saisonales Naiv-Modell;-5,483;< 0,001;< 0,001;Ja
+3;XGBoost vs. Saisonales Naiv-Modell;-4,693;< 0,001;< 0,001;Ja
+12;SARIMA vs. Saisonales Naiv-Modell;-0,481;0,639;1,000;Nein
+12;Prophet vs. Saisonales Naiv-Modell;-0,239;0,815;1,000;Nein
+12;XGBoost vs. Saisonales Naiv-Modell;0,013;0,990;1,000;Nein
+1;SARIMA vs. Einfaches Naiv-Modell;-1,695;0,104;0,119;Nein
+1;Prophet vs. Einfaches Naiv-Modell;1,983;0,059;0,119;Nein
+1;XGBoost vs. Einfaches Naiv-Modell;2,387;0,026;0,077;Nein
+3;SARIMA vs. Einfaches Naiv-Modell;-1,871;0,075;0,226;Nein
+3;Prophet vs. Einfaches Naiv-Modell;0,02;0,984;0,984;Nein
+3;XGBoost vs. Einfaches Naiv-Modell;1,507;0,147;0,293;Nein
+12;SARIMA vs. Einfaches Naiv-Modell;-0,481;0,639;1,000;Nein
+12;Prophet vs. Einfaches Naiv-Modell;-0,239;0,815;1,000;Nein
+12;XGBoost vs. Einfaches Naiv-Modell;0,013;0,990;1,000;Nein
