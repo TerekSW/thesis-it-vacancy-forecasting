@@ -1,0 +1,4 @@
+Modell,Prognosehorizont,Beobachtungen,MAE,RMSE,MAPE (in %),Mean Error
+Einfaches Naiv-Modell,1,60,457.0000,564.9631,2.5245,-44.0000
+Einfaches Naiv-Modell,3,58,1181.2069,1373.6442,6.5501,-167.4138
+Einfaches Naiv-Modell,12,49,4052.4490,4364.0884,23.1733,-1300.6122

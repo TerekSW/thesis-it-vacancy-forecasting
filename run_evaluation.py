@@ -8,6 +8,7 @@ import pandas as pd
 
 from src.evaluation.metrics import calculate_metrics
 from src.evaluation.rolling_origin import rolling_origin
+from src.models.naive_model import forecast_naive
 from src.models.prophet_model import (
     DAILY_SEASONALITY,
     GROWTH,
@@ -50,7 +51,11 @@ MODELS = {
     "seasonal_naive": {
         "name": "Saisonales Naiv-Modell",
         "forecast_function": forecast_seasonal_naive,
-    }
+    },
+    "naive": {
+        "name": "Einfaches Naiv-Modell",
+        "forecast_function": forecast_naive,
+    },
 }
 
 
@@ -267,6 +272,25 @@ def evaluate_model(vacancies, model_key, model_name, forecast_function):
     )
 
 
+def run_naive_only():
+    """Führt ausschließlich die Hauptanalyse des einfachen Naiv-Modells aus."""
+
+    vacancies = load_series(DATA_PATH)
+
+    save_model_configuration(
+        model_key="naive",
+        model_name="Einfaches Naiv-Modell",
+        configuration={"Prognoseverfahren": "Letzter bekannter Wert"},
+    )
+
+    evaluate_model(
+        vacancies=vacancies,
+        model_key="naive",
+        model_name="Einfaches Naiv-Modell",
+        forecast_function=forecast_naive,
+    )
+
+
 def main():
 
     # Zeitreihe laden
@@ -340,18 +364,23 @@ def main():
         "forecast_function": forecast_xgboost,
     }
 
-    # Alle Prognosemodelle evaluieren
-    for model_key, model in MODELS.items():
+    # Vorläufig ausschließlich das einfache Naiv-Modell evaluieren
+    model_key = "naive"
+    model = MODELS[model_key]
 
-        print(f"{model['name']}:")
+    save_model_configuration(
+        model_key=model_key,
+        model_name=model["name"],
+        configuration={"Prognoseverfahren": "Letzter bekannter Wert"},
+    )
 
-        evaluate_model(
-            vacancies=vacancies,
-            model_key=model_key,
-            model_name=model["name"],
-            forecast_function=model["forecast_function"],
-        )
+    evaluate_model(
+        vacancies=vacancies,
+        model_key=model_key,
+        model_name=model["name"],
+        forecast_function=model["forecast_function"],
+    )
 
 
 if __name__ == "__main__":
-    main()
+    run_naive_only()
