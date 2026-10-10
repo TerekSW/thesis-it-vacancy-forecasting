@@ -683,21 +683,6 @@ def create_robustness_dm_appendix():
     # Ergebnisse formatieren
     table = format_dm_table(results)
 
-    # Vergleichsmodelle eindeutig bezeichnen
-    table["Vergleich"] = table["Vergleichsmodell"] + " vs. " + table["Referenzmodell"]
-
-    # Benötigte Spalten auswählen
-    table = table[
-        [
-            "Prognosehorizont",
-            "Vergleich",
-            "DM-Statistik",
-            "p-Wert",
-            "Holm-korrigierter p-Wert",
-            "Signifikant (Holm)",
-        ]
-    ]
-
     save_table(
         table,
         "appendix_diebold_mariano_robustness.csv",
