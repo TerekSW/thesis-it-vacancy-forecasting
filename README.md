@@ -1,12 +1,20 @@
 # Predictive Analysis für den deutschen IT-Arbeitsmarkt
 
-Entwicklung und Evaluation von SARIMA-, Prophet- und XGBoost-Modellen auf Basis offener Daten der Bundesagentur für Arbeit.
+Predictive Analysis für den deutschen IT-Arbeitsmarkt: 
+Entwicklung und Evaluation von SARIMA-, Prophet- und XGBoost-Modellen auf Basis offener Daten der         
+Bundesagentur für Arbeit
 
 Dieses Repository enthält den Python-Code meiner Bachelorarbeit im Studiengang Wirtschaftsinformatik (B.Sc.) an der IU Internationalen Hochschule.
 
 ## Über das Projekt
 
 Ziel der Arbeit ist die Prognose des monatlichen Bestands gemeldeter IT-Arbeitsstellen in Deutschland und der Vergleich verschiedener Prognoseverfahren hinsichtlich ihrer Genauigkeit, Robustheit und ihres Implementierungsaufwands.
+
+**Forschungsfragen:**
+
+1. Welches Prognosemodell erzielt die höchste Prognosegenauigkeit, gemessen anhand von MAE, RMSE und MAPE?
+2. Wie unterscheiden sich Prognosebias und Stabilität der Modelle über verschiedene Untersuchungszeiträume?
+3. Welcher Zusammenhang besteht zwischen Modellkomplexität, Prognosegenauigkeit und Implementierungsaufwand?
 
 **Datengrundlage:**
 - Quelle: Bundesagentur für Arbeit
