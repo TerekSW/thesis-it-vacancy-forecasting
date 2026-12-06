@@ -68,9 +68,9 @@ def plot_time_series(data):
     ax.plot(data.index, data["vacancies"])
 
     # Titel und Achsenbeschriftungen
-    ax.set_title("Gemeldete offene Arbeitsstellen 2016-2025")
-    ax.set_xlabel("Monat")
-    ax.set_ylabel("Gemeldete Arbeitsstellen")
+    ax.set_title("Gemeldete IKT-Arbeitsstellen 2016–2025")
+    ax.set_xlabel("Jahr")
+    ax.set_ylabel("Bestand gemeldeter IKT-Arbeitsstellen")
 
     # Gitternetz und automatische Abstände
     ax.grid(alpha=0.3)
